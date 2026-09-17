@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>文本向量化 Text Vectorization · AI 基础概念</title>
+<style>
+  :root{
+    --bg:#f7f8fa; --card:#ffffff; --ink:#1f2329; --sub:#5c6370;
+    --line:#e6e8eb; --accent:#3b6ef5; --accent-soft:#eaf0ff; --warn:#b8860b;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+        background:var(--bg);color:var(--ink);line-height:1.75;padding:32px 16px}
+  .wrap{max-width:880px;margin:0 auto}
+  header{background:var(--accent);color:#fff;border-radius:14px;padding:28px 28px;margin-bottom:22px}
+  header h1{font-size:26px;margin-bottom:8px}
+  header .def{font-size:15px;opacity:.95}
+  header .path{display:inline-block;margin-top:12px;font-size:12px;background:rgba(255,255,255,.18);
+        border-radius:999px;padding:3px 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;
+        padding:22px 24px;margin-bottom:16px}
+  .card h2{font-size:18px;color:var(--accent);margin-bottom:12px;
+        border-left:4px solid var(--accent);padding-left:10px}
+  .card h3{font-size:15px;margin:16px 0 8px}
+  ul,ol{margin-left:20px}
+  li{margin:6px 0}
+  .tag{display:inline-block;background:var(--accent-soft);color:var(--accent);
+        font-size:12px;padding:2px 10px;border-radius:999px;margin-right:6px}
+  .warn{background:#fff8e6;border:1px solid #f3e2b3;color:#7a5b00;
+        border-radius:10px;padding:12px 14px;font-size:14px}
+  .src a{color:var(--accent);text-decoration:none}
+  .src a:hover{text-decoration:underline}
+  .quiz b{color:var(--warn)}
+  table{border-collapse:collapse;width:100%;margin-top:12px}
+  th,td{border:1px solid var(--line);padding:9px 11px;text-align:left;font-size:14px;vertical-align:top}
+  th{background:var(--accent-soft)}
+  .quiz-opt{display:block;width:100%;text-align:left;margin:8px 0;padding:10px 14px;
+    border:1px solid var(--line);border-radius:10px;background:#fff;cursor:pointer;
+    font-size:14px;color:var(--ink);transition:.15s}
+  .quiz-opt:hover{border-color:var(--accent)}
+  .quiz-opt.correct{border-color:#2e9e5b;background:#eafaf0;color:#1c7a43}
+  .quiz-opt.wrong{border-color:#d9534f;background:#fdecea;color:#a9322b}
+  .feedback{margin-top:8px;font-size:14px;padding:10px 12px;border-radius:10px;display:none}
+  .feedback.show{display:block}
+  .feedback.ok{background:#eafaf0;border:1px solid #bfe9cd;color:#1c7a43}
+  .feedback.no{background:#fdecea;border:1px solid #f3c6c2;color:#a9322b}
+  .score{margin-top:14px;font-weight:600;color:var(--accent)}
+  details{margin:8px 0;font-size:14px}
+  summary{cursor:pointer;color:var(--accent);font-weight:600}
+  details .ans{background:#f7f8fa;border-left:3px solid var(--line);
+        padding:10px 12px;margin-top:8px;border-radius:0 8px 8px 0}
+  .navrow{margin:8px 0;font-size:14px;line-height:2}
+  .navrow a{color:var(--accent);text-decoration:none;margin-right:10px}
+  .navrow a:hover{text-decoration:underline}
+  .navrow .tag{background:#f0f2f5;color:var(--sub)}
+  footer{text-align:center;color:var(--sub);font-size:13px;margin-top:18px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <h1>文本向量化 Text Vectorization</h1>
+    <p class="def">把一段文字变成一串数字——机器不算文字，只算数字。</p>
+    <span class="path">第 8 次课 · 概念 5 / 21 · 从文字到数字</span>
+  </header>
+
+  <div class="card">
+    <h2>① 学习目标</h2>
+    <ol>
+      <li>能说清「一段中文评论变成一串数字」这条路一共经过哪几步，每一步的输入和输出分别是什么。</li>
+      <li>能看懂词袋向量长什么样、为什么它绝大多数位置是 0，以及这种「稀疏」会带来什么麻烦。</li>
+      <li>能对比词袋与 TF-IDF 的差别，并解释为什么「的、了、很」这类到处都有的词不该被当成信号。</li>
+    </ol>
+  </div>
+
+  <div class="card">
+    <h2>② 核心问题</h2>
+    <ol>
+      <li>机器不认识「干净」这两个字，那它到底在数什么？它数的东西，跟「意思」是一回事吗？</li>
+      <li>中文词与词之间没有空格，那「一个词从哪切到哪」是谁定的？定错了会怎样？</li>
+      <li>一段一百多字的评论，为什么会被撑成一个上万维的向量？这么多 0 是浪费吗？</li>
+      <li>词袋把词序丢掉了，「我不喜欢」和「不，我喜欢」在它眼里一样吗？这种损失严重到会让模型失灵吗？</li>
+    </ol>
+  </div>
+
+  <div class="card">
+    <h2>③ 个人化概念解释</h2>
+
+    <p>先讲一段我自己的经历。第 4 次课我写过一个「关键词词频统计器」：把评论里的词一个个数出来，看哪个词出现得多。当时我以为这只是个练手的小练习，到第 8 次课才反应过来——<b>那就是文本向量化的手工版</b>，而且是最朴素的那一种。课上学的东西，只是把它标准化、规模化，变成机器能直接吃下去的形式。</p>
+
+    <p>为什么要做这件事？因为机器不能读字，只能算数。所以做情感分析之前必须先当一次「翻译」：把「房间很干净，服务也好」这样一句话，翻译成一串机器能算的数字。翻译的方法不止一种，这一课学的是最经典的两种。</p>
+
+    <p><b>我给它找的类比是「给一本书做指纹」。</b>图书馆要比较两本书像不像，它不会去读内容，而是先定一份「特征清单」——比如挑出 1000 个常见词，然后给每一本书逐一清点：第 1 个词出现几次、第 2 个词出现几次……最后每本书都变成一张 1000 格的长表。两本书的表格长得像，书就写得像。</p>
+
+    <p>关键在这个「特征清单从哪来」。这 1000 个词不能是我拍脑袋定的，得从语料里统计出来：把所有评论都过一遍，看哪些词出现得多、哪些词只在一两篇里露过面。这份清单就是<b>词表</b>，词表的长度就是向量的<b>维度</b>。所以一句话概括我在做的事：</p>
+
+    <p><b>文本向量化 = 先分词，再用一份从语料里统计出来的词表，把每条文本数成一个固定长度的数字列表。</b></p>
+
+    <p>这条路走下来有前后两代做法，课上正好各占半场：</p>
+    <ul>
+      <li><b>第一代：只数次数</b>（词袋，代码里叫 CountVectorizer）。「干净」出现 3 次，这一格就填 3。</li>
+      <li><b>第二代：数完再打折</b>（TF-IDF）。一个词在本篇里越常见、在整个语料里越罕见，它越有分量；反过来，「的、了、也」这种到处都有的词会被压到接近 0。</li>
+    </ul>
+
+    <div class="warn">
+      <b>最容易被忽略的一点：向量化是一次「有损翻译」。</b>词序、语气、反讽、标点背后的情绪，全都在这一步丢掉了。它不是在保留原意，只是在保留「哪些词出现过、各出现几次」这一个侧面的信息。后面第 12 次课的词向量，某种程度上就是在补这一刀切掉的损失。
+    </div>
+
+    <p>我的理解是：这一步有点像体检时只量体温——体温是有用的，但你得清楚它测不出别的。向量化只解决了「机器算得动」，它没有解决「机器读得懂」。把这两件事分开看，之后遇到各种「为什么模型判错了」时，才不会一股脑怪到分类器头上。</p>
+
+    <p style="margin-top:14px;font-size:14px;color:var(--sub)">
+      对应 13 次课学习地图：第 8 次课的整节课就干这一件事——把一条评论变成一个数字列表，为第 9 次课的分类器准备输入。
+    </p>
+  </div>
+
+  <div class="card">
+    <h2>④ 核心机制 / 组成结构</h2>
+
+    <h3>从一句话到一个向量：四个步骤</h3>
+    <table>
+      <tr><th>步骤</th><th>做什么</th><th>以「房间很干净，服务也好」为例</th></tr>
+      <tr><td><b>1 清洗</b></td><td>去噪声、统一格式</td><td>去掉多余的空白和网页残留（第 6 次课已经做过一遍）</td></tr>
+      <tr><td><b>2 分词</b></td><td>把句子切成一个个词</td><td>房间 / 很 / 干净 / 服务 / 也 / 好</td></tr>
+      <tr><td><b>3 建词表</b></td><td>统计整个语料，决定保留哪些词、各占第几维</td><td>假设词表一共 8000 个词，「干净」排在第 137 位</td></tr>
+      <tr><td><b>4 生成向量</b></td><td>按词表给每条文本填一串数字</td><td>第 137 位填 1，其余 7999 位全是 0</td></tr>
+    </table>
+    <p>注意第 3 步的先后顺序很容易搞反：<b>词表是从训练语料里统计出来的，不是先定好再往上套</b>。这也解释了为什么第 9 次课必须先把数据切成训练集和测试集——词表要用训练集那份来建，否则就等于提前让模型偷看了考卷。</p>
+
+    <h3>词袋与 TF-IDF 的差别</h3>
+    <table>
+      <tr><th>维度</th><th>词袋（CountVectorizer）</th><th>TF-IDF（TfidfVectorizer）</th></tr>
+      <tr><td>每一格放什么</td><td>词频，出现几次就填几</td><td>词频再乘上一个「罕见度」权重</td></tr>
+      <tr><td>常见词怎么处理</td><td>「很」「也」跟「干净」被一视同仁</td><td>到处都出现的词权重被压到接近 0</td></tr>
+      <tr><td>一句话概括</td><td>谁出现过、出现了几次</td><td>谁在本篇里突出、又在外头不常见</td></tr>
+      <tr><td>适合什么</td><td>先看清数据长什么样，理解成本最低</td><td>真正拿去做分类时的默认选择</td></tr>
+    </table>
+    <p>我一开始以为这是两种互斥的表示法，读过官方文档那一节才明白：<b>TF-IDF 是建立在词袋的计数之上的</b>，它先数出词频，再乘一个权重把常见词按下去。两者的底座是同一个，区别只在要不要加那层加权。</p>
+
+    <h3>为什么向量会这么「空」</h3>
+    <p>7765 条评论、词表按 8000 维算，理论上要存 8000 × 7765，大约六千两百万个格子。但一条评论通常只有几十个词，也就是说每一条样本里真正有数字的格子可能只有几十个，其余全是 0。这种「大部分是 0」的向量叫<b>稀疏向量</b>，sklearn 内部用稀疏矩阵存它，只记录非零的位置和值，不然内存早就爆了。</p>
+    <p>稀疏带来的直接后果是：<b>单个词的信号被稀释在几千个 0 里</b>，两段意思相近的话，只要用词不同，向量可能一点重叠都没有。这是词袋路线天生的短板，也是第 12 次课要换路线的原因之一。</p>
+
+    <h3>两条技术路线的分岔</h3>
+    <table>
+      <tr><th>路线</th><th>代表</th><th>一句话说清差别</th></tr>
+      <tr><td>数词</td><td>词袋 / TF-IDF</td><td>只看词在不在、多不多；词与词之间没有任何关系</td></tr>
+      <tr><td>学向量</td><td>词向量（第 12 次课）</td><td>每个词学成一串稠密数字，意思相近的词在这套数字里挨得近</td></tr>
+    </table>
+    <p>这个分岔点上有一个特别直观的例子：在 TF-IDF 的坐标系里，「高兴」和「开心」是两个完全不相干的维度，它们之间没有任何「距离」可言；而在词向量里，这两个词离得很近。同一个任务，两种世界观。</p>
+  </div>
+
+  <div class="card">
+    <h2>⑤ 具体应用场景</h2>
+
+    <p>场景目标：把 7765 条酒店评论全部变成数字，交给第 9 次课的分类器当输入。走一遍完整的过程：</p>
+
+    <table>
+      <tr><th>阶段</th><th>具体动作</th><th>本例的数据</th></tr>
+      <tr><td>输入</td><td>一份清洗好的中文酒店评论语料</td><td>7765 条有效样本；正面 5322 条（68.54%）、负面 2443 条</td></tr>
+      <tr><td>处理</td><td>分词 → 统计建词表 → 按词表计数 → 加权</td><td>负面评论平均 164.4 字、正面平均 112.1 字，最短的样本只有 2 个字</td></tr>
+      <tr><td>输出</td><td>每条评论一个固定维度的稀疏向量（外加它的标签）</td><td>正面向量配 label 1，负面向量配 label 0</td></tr>
+    </table>
+
+    <h3>数据里最扎眼的那条统计</h3>
+    <p>负面评论平均 164.4 字，正面评论平均 112.1 字——<b>差评平均比好评长一半</b>。这说明「字数」本身就是一路弱特征，第 7 次课讲特征时提到的那个观察在这里落到了实处。但也要清醒：字数只能给出一个很粗的倾向，真正在分类时起作用的还是词本身。而且最短的样本只有 2 个字，这种极短文本几乎没有可用信息，是所有文本任务都会碰上的硬骨头。</p>
+
+    <h3>一条评论的完整变形过程</h3>
+    <table>
+      <tr><th>环节</th><th>结果</th></tr>
+      <tr><td>原始输入</td><td>「这家酒店位置很好，房间也干净，就是隔音太差。」</td></tr>
+      <tr><td>分词之后</td><td>这家 / 酒店 / 位置 / 很好 / 房间 / 也 / 干净 / 就是 / 隔音 / 太差</td></tr>
+      <tr><td>词袋向量（示意）</td><td>八千格里绝大多数是 0，只有这 10 个词对应的位置填上了次数</td></tr>
+      <tr><td>TF-IDF 加权后</td><td>「酒店」「隔音」这类不常见但很说明问题的词拿到更高权重，「也」「就是」几乎被压平</td></tr>
+      <tr><td>最终交给分类器</td><td>一串数字 + 它的真实标签（这条是混合评价，标签由语料给出）</td></tr>
+    </table>
+
+    <p>做完这一步我最大的感受是：<b>情感分析这个任务的难度，有一大半在第 8 次课就注定了一半</b>。如果向量里没有留下任何关于否定和语气的信息，那第 9 次课的分类器再聪明，也变不出这些信息来。所谓「垃圾进、垃圾出」，在文本任务里就是从这一步开始的。</p>
+  </div>
+
+  <div class="card">
+    <h2>⑥ 概念辨析、使用边界与易混淆知识点</h2>
+
+    <h3>几个最容易混在一起的说法</h3>
+    <table>
+      <tr><th>易混淆对象</th><th>关键区别</th><th>一句话区分</th></tr>
+      <tr><td>分词 vs 向量化</td><td>分词只是「切词」，向量化还要建词表、计数、加权</td><td>分词是向量化四个步骤里的第二步</td></tr>
+      <tr><td>词袋 vs TF-IDF</td><td>同一条表示路线的两代做法，不是两套对立的东西</td><td>TF-IDF 是「数完再加权」的词袋</td></tr>
+      <tr><td>词袋/TF-IDF vs 词向量</td><td>前者稀疏、按词表编号、词与词无关；后者稠密、学出来、词之间有距离</td><td>一个像座位表，一个像地图上的坐标</td></tr>
+      <tr><td>特征维度 vs 样本数量</td><td>8000 是特征维度（词表长度），7765 是样本数（评论条数）</td><td>一个是「每题有几栏」，一个是「一共几份卷子」</td></tr>
+      <tr><td>向量化 vs 分类</td><td>向量化只管转成数字，不负责判断正负</td><td>一个负责翻译，一个负责下结论</td></tr>
+    </table>
+
+    <h3>使用边界——它在哪儿一定会掉链子</h3>
+    <ul>
+      <li><b>否定与词序丢失</b>：「不喜欢」和「喜欢」只差一个字，而在词袋里「不」只是一个独立的词条，它没有任何办法表达自己对「喜欢」的否定。这是词袋最出名的硬伤。</li>
+      <li><b>反讽与语气读不出来</b>：「呵呵」「真是太好了呢」这类表达全靠词语统计是读不出味道的，向量里既没有语调也没有表情。</li>
+      <li><b>词表长度是个两难</b>：词表定得太大，向量又长又稀疏、训练变慢；定得太小，又会把有区分度的低频词丢掉。实际调参时靠 max_features、min_df 这类参数做截断，本质上是在这两头之间找平衡。</li>
+      <li><b>生词无处安放</b>：训练时没见过的词，在推理阶段没有对应的维度，只能直接丢掉，等于那句话里的信息白扔了。</li>
+      <li><b>换领域就未必成立</b>：在酒店评论里学出来的词权重，搬到新闻短评上不一定管用，这正是第 11 次课讲的领域偏移。</li>
+      <li><b>中文特有的一层不确定性</b>：分词本身就有歧义，同一串字可以有不同切法，这个歧义会一路传到向量里，让后续结果带上一点随机性。</li>
+    </ul>
+
+    <p><b>一句话小结：</b>文本向量化解决的是「机器算得动」；它没有、也不可能解决「机器读得懂」。把这一步的定位摆正，就不会对后面分类器的成绩抱不切实际的期待。</p>
+  </div>
+
+  <div class="card">
+    <h2>⑦ 自测问题</h2>
+
+    <details>
+      <summary>1. 为什么「把文字变成数字」这一步不能省？直接用文字去分类不行吗？</summary>
+      <div class="ans">
+        因为几乎所有机器学习算法内部做的都是数值运算：加权求和、比较大小、算概率。文字不是数值，没法参与这些运算。不管后面接的是朴素贝叶斯还是逻辑回归，输入都必须先变成数字。<br>
+        更关键的是，这一步不只是「格式转换」，它还决定了<b>模型能看到什么信息</b>。向量里保留了哪些词、用了什么权重、有没有丢掉词序，直接决定了分类器的上限。所以这一步做得好不好，往往比换哪个算法更影响结果。<br>
+        补充一句：并不是所有文本处理都必须经过词袋。第 12 次课的预训练模型就是另一条路，它不显式建词表，而是直接把文本喂进网络。但「先变成数字」这个大前提始终成立。
+      </div>
+    </details>
+
+    <details>
+      <summary>2. 词袋丢掉了词序，这对情感分析是致命伤吗？请各举一个它出错和一个它仍然管用的例子。</summary>
+      <div class="ans">
+        算不上致命伤，但要清楚它什么时候会翻车。<br>
+        <b>会出错的情形</b>：「服务好，就是太吵」和「太吵了，服务倒是好」，两句话的落脚点不同、实际态度也不同，但只要用词一样，词袋向量就一模一样。更典型的是否定：「不干净」和「干净」在词袋里只差一个「不」的维度，而这两个词的情感方向完全相反。中文里还有「不太满意」「没得挑」这种结构，靠单词计数很难判准。<br>
+        <b>仍然管用的情形</b>：在酒店评论这种场景里，「脏」「吵」「差」「发霉」这类词一旦出现，往往足以定调整条评论的倾向，词序影响有限。实测朴素贝叶斯在这个任务上能到 76.75%，说明「数词」这条路在真实语料上是能打出成绩的。<br>
+        <b>结论</b>：词袋丢的是「组合信息」，保留的是「用词信息」。当判断主要依赖关键词时它够用；当判断依赖否定、转折、语气时它就不够用。这也正是后面要走向词向量的理由。
+      </div>
+    </details>
+
+    <details>
+      <summary>3. 为什么 TF-IDF 要给「到处都出现的词」降权？如果不降权会怎样？</summary>
+      <div class="ans">
+        因为一个在所有文档里都稳定出现的词，<b>区分能力接近于零</b>。「的」「了」「也」「就是」这类词在好评和差评里出现的概率差不多，它们对「这条评论是正面还是负面」这个问题几乎不提供任何信息。如果按词频平等对待，它们反而会因为出现次数多而在加权求和时占据很大分量，把真正有用的信号（比如「隔音」「发霉」）淹没掉。<br>
+        TF-IDF 的做法是同时看两个数：这个词在本篇里出现的频率（够不够突出），以及它在整个语料里出现在多少篇文档里（够不够罕见）。两者相乘，既少见又突出的词拿到高权重，遍地都是的词权重被压到接近 0。<br>
+        <b>不降权的后果</b>：模型会把大量注意力花在这些「人人都有的词」上，效果变差，而且更糟的是——换一个语料，这些高频词就变了，模型的表现会非常不稳定。
+      </div>
+    </details>
+  </div>
+
+  <div class="card">
+    <h2>⑧ 自测选择题（互动）</h2>
+
+    <div class="quiz q" data-answer="c"
+         data-explain="机器学习算法内部做的是数值运算，文本必须先变成数字才能参与计算。向量化的作用就是这个「翻译」，而它保留哪些信息直接决定了模型的上限。">
+      <p><b>1. 为什么必须先做文本向量化？</b></p>
+      <button class="quiz-opt" data-opt="a">A. 因为文字占的存储空间比数字大</button>
+      <button class="quiz-opt" data-opt="b">B. 因为中文没有空格，必须先分词</button>
+      <button class="quiz-opt" data-opt="c">C. 因为模型内部做的是数值运算，文字无法直接参与计算</button>
+      <button class="quiz-opt" data-opt="d">D. 因为向量化能提高文字的可读性</button>
+      <div class="feedback"></div>
+    </div>
+
+    <div class="quiz q" data-answer="b"
+         data-explain="词袋只统计每个词出现多少次，完全不管词的先后顺序，所以「服务好但很吵」和「很吵但服务好」会得到同一个向量。顺序信息的丢失是词袋最核心的局限。">
+      <p><b>2. 词袋模型最大的信息损失是什么？</b></p>
+      <button class="quiz-opt" data-opt="a">A. 丢掉了标点符号</button>
+      <button class="quiz-opt" data-opt="b">B. 丢掉了词的先后顺序</button>
+      <button class="quiz-opt" data-opt="c">C. 丢掉了文本的长度信息</button>
+      <button class="quiz-opt" data-opt="d">D. 丢掉了低频词</button>
+      <div class="feedback"></div>
+    </div>
+
+    <div class="quiz q" data-answer="a"
+         data-explain="TF-IDF 由两部分相乘：词频衡量该词在本篇里突不突出，逆文档频率衡量它在整个语料里罕不罕见。一个在本篇常见、在语料里罕见的词，才会被赋予高权重。">
+      <p><b>3. TF-IDF 会给下面哪一类词最高的权重？</b></p>
+      <button class="quiz-opt" data-opt="a">A. 在本篇里常出现、在整个语料里很少见的词</button>
+      <button class="quiz-opt" data-opt="b">B. 在本篇和整个语料里都频繁出现的词</button>
+      <button class="quiz-opt" data-opt="c">C. 在本篇和整个语料里都很少出现的词</button>
+      <button class="quiz-opt" data-opt="d">D. 每篇文档里都出现的停用词</button>
+      <div class="feedback"></div>
+    </div>
+
+    <div class="quiz q" data-answer="d"
+         data-explain="「8000 维」说的是词表长度，也就是特征数；7765 说的是语料里有多少条评论，也就是样本数。这两个数衡量的是完全不同的东西，混起来会出现「样本越多维度越高」这类想当然的错误。">
+      <p><b>4. 关于本课程的向量化，下面哪句是对的？</b></p>
+      <button class="quiz-opt" data-opt="a">A. 词表越长说明语料里的评论条数越多</button>
+      <button class="quiz-opt" data-opt="b">B. 词袋向量里大多数位置都是有值的</button>
+      <button class="quiz-opt" data-opt="c">C. TF-IDF 和词向量是同一种表示方法</button>
+      <button class="quiz-opt" data-opt="d">D. 词表长度是特征维度，评论条数是样本数，两者不要混</button>
+      <div class="feedback"></div>
+    </div>
+
+    <div class="score" id="score">已答对 0 / 4 题</div>
+  </div>
+
+  <div class="card src">
+    <h2>⑨ 参考来源（已核实可达）</h2>
+    <ul>
+      <li><a href="https://scikit-learn.org/stable/modules/feature_extraction.html" target="_blank" rel="noopener">scikit-learn 官方：特征提取（含文本特征）</a> —— 专门有一节讲文本特征提取，词袋与 TF-IDF 两种做法都在这里给出定义和公式，对应本页 ④ 的两张对照表。</li>
+      <li><a href="https://scikit-learn.org/stable/auto_examples/text/plot_document_classification_20newsgroups.html" target="_blank" rel="noopener">scikit-learn 官方示例：20 类新闻组文本分类</a> —— 从原始文本到词袋特征再到分类器评估的完整可运行示例，是文本分类最短的一条全流程参考，可以拿来对照本页 ⑤ 的变形过程。</li>
+      <li><a href="https://arxiv.org/abs/1408.5882" target="_blank" rel="noopener">Convolutional Neural Networks for Sentence Classification（1408.5882）</a> —— 把一段文本直接喂给神经网络的经典做法，可以对照「词袋」看两种向量化思路的不同，是理解本页 ⑥ 里那条路线分岔的入口。</li>
+    </ul>
+  </div>
+
+  <!--CONCEPT-NAV-START-->
+  <div class="card nav">
+    <h2>概念网络导航</h2>
+    <div class="navrow"><span class="tag">前置</span> <a href="feature.html">特征</a></div>
+    <div class="navrow"><span class="tag">相关</span> <a href="bag-of-words.html">词袋模型</a><a href="tf-idf.html">TF-IDF</a><a href="word-embedding.html">词向量</a><a href="chinese-segmentation.html">中文分词</a></div>
+    <div class="navrow"><span class="tag">顺序</span> <a href="supervised-learning.html">← 上一概念：监督学习</a>　<a href="chinese-segmentation.html">下一概念：中文分词 →</a></div>
+    <div class="navrow"><span class="tag">课次</span> 第 8 次课 · 文本怎么变成数字　<span class="tag"><a href="../index.html">返回概念目录</a></span></div>
+  </div>
+  <!--CONCEPT-NAV-END-->
+
+  <footer>由 concept-learner-skill 生成 · 已人工核查来源与表述</footer>
+</div>
+
+<script>
+document.querySelectorAll('.q').forEach(function(q){
+  var answer=q.dataset.answer;
+  var fb=q.querySelector('.feedback');
+  q.querySelectorAll('.quiz-opt').forEach(function(btn){
+    btn.addEventListener('click',function(){
+      q.querySelectorAll('.quiz-opt').forEach(function(b){b.classList.remove('correct','wrong');});
+      var pick=btn.dataset.opt;
+      if(pick===answer){
+        btn.classList.add('correct');
+        q.classList.add('answered-correct');
+        fb.className='feedback show ok';
+      }else{
+        btn.classList.add('wrong');
+        var right=q.querySelector('.quiz-opt[data-opt="'+answer+'"]');
+        if(right) right.classList.add('correct');
+        q.classList.remove('answered-correct');
+        fb.className='feedback show no';
+      }
+      fb.innerHTML='<b>'+(pick===answer?'✓ 回答正确。':'✗ 回答错误。')+'</b> '+q.dataset.explain;
+      updateScore();
+    });
+  });
+});
+function updateScore(){
+  var total=document.querySelectorAll('.q').length;
+  var ok=document.querySelectorAll('.q.answered-correct').length;
+  document.getElementById('score').textContent='已答对 '+ok+' / '+total+' 题'+(ok===total?' —— 全部正确，掌握良好！':'');
+}
+</script>
+</body>
+</html>

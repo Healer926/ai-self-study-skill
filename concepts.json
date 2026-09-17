@@ -1,0 +1,442 @@
+{
+  "title": "AI 基础概念学习地图",
+  "subtitle": "与 13 次课学习地图阶段二（第 7–13 次课）一一对应的概念网络",
+  "generator": "concept-learner-skill",
+  "owner": "马旭英 · 新闻学专业大二",
+  "source_of_truth": "本文件是概念清单、依赖关系与来源池的唯一数据源；index.html 由 build_index.py 依据本文件生成。",
+  "verified_on": "2026-09-17",
+  "lessons": [
+    { "n": 7, "topic": "AI 与机器学习是什么", "goal": "机器是怎么\"学会\"一件事的？和写死的规则有什么区别？" },
+    { "n": 8, "topic": "文本怎么变成数字", "goal": "中文没有空格，\"词\"到底怎么切？计算机眼里的\"一段文字\"是什么样？" },
+    { "n": 9, "topic": "第一个分类器", "goal": "为什么必须留一部分数据不给模型看？什么叫\"基线\"？" },
+    { "n": 10, "topic": "评估与错误分析", "goal": "准确率 76% 就算好吗？混淆矩阵里藏着什么？" },
+    { "n": 11, "topic": "算法对比与领域偏移", "goal": "同样一份数据，换个算法差 10 个百分点？换个领域为什么就不灵了？" },
+    { "n": 12, "topic": "深度学习与大模型", "goal": "词向量是什么？预训练模型为什么不用从头训练？" },
+    { "n": 13, "topic": "综合项目与伦理", "goal": "这套东西能用在新闻生产里吗？它会在哪里出错？" }
+  ],
+  "sources": {
+    "sklearn-getting-started": {
+      "url": "https://scikit-learn.org/stable/getting_started.html",
+      "title": "scikit-learn 官方《Getting Started》",
+      "why": "官方入门教程，用一份自带数据集完整演示\"装入数据 → 训练模型 → 预测 → 评估\"四步流程。"
+    },
+    "sklearn-glossary": {
+      "url": "https://scikit-learn.org/stable/glossary.html",
+      "title": "scikit-learn 官方术语表",
+      "why": "逐条定义 samples / features / target / estimator / classification 等术语，适合用来校准中文译名。"
+    },
+    "sklearn-supervised-learning": {
+      "url": "https://scikit-learn.org/stable/supervised_learning.html",
+      "title": "scikit-learn 官方监督学习总览",
+      "why": "按任务类型（分类、回归）罗列各类算法，可以看出监督学习这一大类里都有谁。"
+    },
+    "sklearn-naive-bayes": {
+      "url": "https://scikit-learn.org/stable/modules/naive_bayes.html",
+      "title": "scikit-learn 官方：朴素贝叶斯",
+      "why": "讲清朴素贝叶斯的概率依据，以及 MultinomialNB 等几个变体分别适合什么数据。"
+    },
+    "sklearn-linear-model": {
+      "url": "https://scikit-learn.org/stable/modules/linear_model.html",
+      "title": "scikit-learn 官方：广义线性模型（含逻辑回归）",
+      "why": "逻辑回归在官方文档里属于线性模型一章，这一节能解释\"名字带回归、其实做分类\"的原因。"
+    },
+    "sklearn-feature-extraction": {
+      "url": "https://scikit-learn.org/stable/modules/feature_extraction.html",
+      "title": "scikit-learn 官方：特征提取（含文本特征）",
+      "why": "专门有一节讲文本特征提取，词袋与 TF-IDF 两种做法都在这里给出定义和公式。"
+    },
+    "sklearn-model-evaluation": {
+      "url": "https://scikit-learn.org/stable/modules/model_evaluation.html",
+      "title": "scikit-learn 官方：模型评估指标",
+      "why": "准确率、精确率、召回率、F1 与混淆矩阵的官方口径，含多分类与不均衡情形的说明。"
+    },
+    "sklearn-cross-validation": {
+      "url": "https://scikit-learn.org/stable/modules/cross_validation.html",
+      "title": "scikit-learn 官方：交叉验证与数据划分",
+      "why": "解释为什么必须留出模型没见过的数据，以及划分前打乱的必要性。"
+    },
+    "sklearn-real-world-datasets": {
+      "url": "https://scikit-learn.org/stable/datasets/real_world.html",
+      "title": "scikit-learn 官方：真实世界数据集",
+      "why": "列出官方收录的真实数据集及其字段构成，可以看出\"带标签的数据\"长什么样。"
+    },
+    "sklearn-20newsgroups": {
+      "url": "https://scikit-learn.org/stable/auto_examples/text/plot_document_classification_20newsgroups.html",
+      "title": "scikit-learn 官方示例：20 类新闻组文本分类",
+      "why": "从原始文本到词袋特征再到分类器评估的完整可运行示例，是文本分类最短的一条全流程参考。"
+    },
+    "sklearn-plot-confusion-matrix": {
+      "url": "https://scikit-learn.org/stable/auto_examples/model_selection/plot_confusion_matrix.html",
+      "title": "scikit-learn 官方示例：混淆矩阵可视化",
+      "why": "把混淆矩阵画成图，能直观看出\"哪两个类别容易被搞混\"。"
+    },
+    "sklearn-train-test-split": {
+      "url": "https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.train_test_split.html",
+      "title": "scikit-learn API：train_test_split",
+      "why": "划分训练集与测试集的官方接口，参数说明里含 test_size、random_state 等关键选项。"
+    },
+    "sklearn-tfidfvectorizer": {
+      "url": "https://scikit-learn.org/stable/modules/generated/sklearn.feature_extraction.text.TfidfVectorizer.html",
+      "title": "scikit-learn API：TfidfVectorizer",
+      "why": "TF-IDF 的官方实现与参数，含 max_features、min_df 这类实际调参时常用的选项。"
+    },
+    "sklearn-countvectorizer": {
+      "url": "https://scikit-learn.org/stable/modules/generated/sklearn.feature_extraction.text.CountVectorizer.html",
+      "title": "scikit-learn API：CountVectorizer",
+      "why": "只数词频、不加权的实现，与 TfidfVectorizer 对照看最容易理解两者的差别。"
+    },
+    "sklearn-classification-report": {
+      "url": "https://scikit-learn.org/stable/modules/generated/sklearn.metrics.classification_report.html",
+      "title": "scikit-learn API：classification_report",
+      "why": "一次输出每个类别的精确率、召回率与 F1，是做错误分析时最常打开的一页。"
+    },
+    "sklearn-confusion-matrix": {
+      "url": "https://scikit-learn.org/stable/modules/generated/sklearn.metrics.confusion_matrix.html",
+      "title": "scikit-learn API：confusion_matrix",
+      "why": "混淆矩阵的官方接口，参数说明解释了行代表真实类别还是预测类别这个容易搞反的细节。"
+    },
+    "sklearn-logisticregression": {
+      "url": "https://scikit-learn.org/stable/modules/generated/sklearn.linear_model.LogisticRegression.html",
+      "title": "scikit-learn API：LogisticRegression",
+      "why": "逻辑回归的完整参数表，文本分类里常用的 C、max_iter 都能在这里查到。"
+    },
+    "sklearn-multinomialnb": {
+      "url": "https://scikit-learn.org/stable/modules/generated/sklearn.naive_bayes.MultinomialNB.html",
+      "title": "scikit-learn API：MultinomialNB",
+      "why": "文本分类最常用的朴素贝叶斯变体，文档说明它适合词频这类计数特征。"
+    },
+    "sklearn-dummyclassifier": {
+      "url": "https://scikit-learn.org/stable/modules/generated/sklearn.dummy.DummyClassifier.html",
+      "title": "scikit-learn API：DummyClassifier",
+      "why": "官方提供的\"笨办法\"基线实现，含\"永远预测多数类\"等策略，用来给真模型设一条及格线。"
+    },
+    "jurafsky-slp3": {
+      "url": "https://web.stanford.edu/~jurafsky/slp3/",
+      "title": "Jurafsky & Martin《Speech and Language Processing》第三版在线稿",
+      "why": "自然语言处理领域使用最广的教材，免费在线，讲情感分析、文本分类与朴素贝叶斯的章节可直接对应本课程。"
+    },
+    "jieba-docs": {
+      "url": "https://jieba.readthedocs.io/en/latest/",
+      "title": "jieba 官方文档",
+      "why": "中文分词工具 jieba 的官方说明，含三种分词模式的区别与用法示例。"
+    },
+    "github-jieba": {
+      "url": "https://github.com/fxsjy/jieba",
+      "title": "jieba 源码仓库（fxsjy/jieba）",
+      "why": "中文分词最常用的开源实现，README 里有自定义词典、关键词提取等进阶用法。"
+    },
+    "github-hanlp": {
+      "url": "https://github.com/hankcs/HanLP",
+      "title": "HanLP 源码仓库（hankcs/HanLP）",
+      "why": "另一个中文处理工具包，可与 jieba 对照，理解\"分词\"这一步在不同工具里的差异。"
+    },
+    "kaggle": {
+      "url": "https://www.kaggle.com/",
+      "title": "Kaggle 数据集平台",
+      "why": "公开数据集集散地，能看到大量带标签的真实语料，理解\"标注数据从哪来\"。"
+    },
+    "github-transformers": {
+      "url": "https://github.com/huggingface/transformers",
+      "title": "Hugging Face transformers 源码仓库",
+      "why": "预训练模型的调用入口，README 给出加载模型与分词器的最小示例。"
+    },
+    "pypi-transformers": {
+      "url": "https://pypi.org/project/transformers/",
+      "title": "PyPI：transformers",
+      "why": "安装方式与版本信息，确认 pip 装的是哪个包名。"
+    },
+    "pytorch-tutorials": {
+      "url": "https://pytorch.org/tutorials/",
+      "title": "PyTorch 官方教程",
+      "why": "深度学习框架的官方入门教程，理解\"词向量\"在代码里是什么形态时可参考。"
+    },
+    "arxiv-transformer": {
+      "url": "https://arxiv.org/abs/1706.03762",
+      "title": "Attention Is All You Need（1706.03762）",
+      "why": "提出 Transformer 架构的原始论文，今天几乎所有大模型都建立在这个结构上。"
+    },
+    "arxiv-word2vec": {
+      "url": "https://arxiv.org/abs/1301.3781",
+      "title": "Efficient Estimation of Word Representations in Vector Space（1301.3781）",
+      "why": "word2vec 的原始论文，词向量这条路的起点，讲清了\"用向量表示词\"为什么可行。"
+    },
+    "arxiv-sbert": {
+      "url": "https://arxiv.org/abs/1908.10084",
+      "title": "Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks（1908.10084）",
+      "why": "把整句话变成向量的一条常用路线，比逐词向量更容易直接用于比较两句文本的相似度。"
+    },
+    "arxiv-textcnn": {
+      "url": "https://arxiv.org/abs/1408.5882",
+      "title": "Convolutional Neural Networks for Sentence Classification（1408.5882）",
+      "why": "把一段文本直接喂给神经网络的经典做法，可以对照\"词袋\"看两种向量化思路的不同。"
+    },
+    "arxiv-bert": {
+      "url": "https://arxiv.org/abs/1810.04805",
+      "title": "BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding（1810.04805）",
+      "why": "\"先预训练、再微调\"这一范式的代表作，理解预训练模型必读。"
+    },
+    "arxiv-gpt3": {
+      "url": "https://arxiv.org/abs/2005.14165",
+      "title": "Language Models are Few-Shot Learners（2005.14165）",
+      "why": "GPT-3 论文，说明大模型规模上去之后\"不微调、只给几个例子\"也能干活。"
+    },
+    "arxiv-lora": {
+      "url": "https://arxiv.org/abs/2106.09685",
+      "title": "LoRA: Low-Rank Adaptation of Large Language Models（2106.09685）",
+      "why": "微调大模型时省显存的主流技术，解释了\"微调\"到底动了模型里哪一部分。"
+    },
+    "arxiv-ood-survey": {
+      "url": "https://arxiv.org/abs/2108.13624",
+      "title": "Towards Out-Of-Distribution Generalization: A Survey（2108.13624）",
+      "why": "系统梳理\"训练时见到的数据和实际遇到的数据分布不一致\"这一整类问题，正是领域偏移的学术源头。"
+    },
+    "arxiv-model-cards": {
+      "url": "https://arxiv.org/abs/1810.03993",
+      "title": "Model Cards for Model Reporting（1810.03993）",
+      "why": "提出用一张\"模型说明卡\"交代适用场景与已知局限，是写模型局限说明时可以直接照搬的格式。"
+    },
+    "arxiv-adversarial-bias": {
+      "url": "https://arxiv.org/abs/1801.07593",
+      "title": "Mitigating Unwanted Biases with Adversarial Learning（1801.07593）",
+      "why": "讨论如何用对抗训练压掉模型里不想要的偏见，说明偏见是可以被度量、也可以被干预的。"
+    },
+    "propublica-machine-bias": {
+      "url": "https://www.propublica.org/article/machine-bias-risk-assessments-in-criminal-sentencing",
+      "title": "ProPublica 调查报道《Machine Bias》",
+      "why": "关于司法量刑风险评估工具存在种族偏差的著名调查，是\"算法偏见会在真实世界造成什么后果\"最常被引用的案例。"
+    }
+  },
+  "concepts": [
+    {
+      "id": "machine-learning",
+      "zh": "机器学习",
+      "en": "Machine Learning",
+      "lesson": 7,
+      "def": "不把规则写死，而是让程序从数据里自己把规律找出来。",
+      "prereq": [],
+      "related": ["supervised-learning", "labeled-data", "feature"],
+      "sources": ["sklearn-getting-started", "sklearn-glossary", "jurafsky-slp3"],
+      "map": "第 7 次课的上半场。这一课要回答的是：为什么\"写死规则\"做不了情感分析，而\"从数据里学\"可以。"
+    },
+    {
+      "id": "labeled-data",
+      "zh": "标注数据与标签",
+      "en": "Labeled Data",
+      "lesson": 7,
+      "def": "每条数据都配一个\"正确答案\"，这是监督学习唯一的口粮。",
+      "prereq": ["machine-learning"],
+      "related": ["supervised-learning", "feature", "algorithmic-bias"],
+      "sources": ["sklearn-real-world-datasets", "sklearn-20newsgroups", "kaggle"],
+      "map": "第 6 次课读进来的 7765 条酒店评论就是标注数据：label=1 正面、label=0 负面。\"谁标的、标得准不准\"这个问题会一直跟到第 13 次课。"
+    },
+    {
+      "id": "feature",
+      "zh": "特征",
+      "en": "Feature",
+      "lesson": 7,
+      "def": "从原始数据里挑出来、交给模型的那几路可量化的线索。",
+      "prereq": ["machine-learning"],
+      "related": ["text-vectorization", "labeled-data", "word-embedding"],
+      "sources": ["sklearn-feature-extraction", "sklearn-glossary"],
+      "map": "第 6 次课发现\"负面评论平均 164 字、正面 112 字\"——字数就是一路现成的特征。第 8 次课要解决的是：文本怎么变成特征。"
+    },
+    {
+      "id": "supervised-learning",
+      "zh": "监督学习",
+      "en": "Supervised Learning",
+      "lesson": 7,
+      "def": "用\"有标准答案的数据\"来学：给模型看输入，也告诉它正确答案。",
+      "prereq": ["machine-learning", "labeled-data"],
+      "related": ["classifier", "train-test-split", "baseline"],
+      "sources": ["sklearn-supervised-learning", "sklearn-glossary", "jurafsky-slp3"],
+      "map": "第 7 次课的核心。情感分析和文本分类本质上是同一个监督学习任务，只是标签不同。"
+    },
+    {
+      "id": "text-vectorization",
+      "zh": "文本向量化",
+      "en": "Text Vectorization",
+      "lesson": 8,
+      "def": "把一段文字变成一串数字——机器不算文字，只算数字。",
+      "prereq": ["feature"],
+      "related": ["bag-of-words", "tf-idf", "word-embedding", "chinese-segmentation"],
+      "sources": ["sklearn-feature-extraction", "sklearn-20newsgroups", "arxiv-textcnn"],
+      "map": "第 8 次课的整节课就干这一件事：把一条评论变成一个数字列表，为第 9 次课的分类器准备输入。"
+    },
+    {
+      "id": "chinese-segmentation",
+      "zh": "中文分词",
+      "en": "Chinese Word Segmentation",
+      "lesson": 8,
+      "def": "中文词与词之间没有空格，得先定下\"一个词从哪切到哪\"。",
+      "prereq": ["feature"],
+      "related": ["bag-of-words", "tf-idf", "text-vectorization"],
+      "sources": ["jieba-docs", "github-jieba", "github-hanlp"],
+      "map": "第 5 次课用 `split()` 切不出词（清洗后中文没有空格），第 8 次课换成 jieba，那次遇到的\"切不动\"就是这一课要解决的。"
+    },
+    {
+      "id": "bag-of-words",
+      "zh": "词袋模型",
+      "en": "Bag of Words",
+      "lesson": 8,
+      "def": "把一段话当成\"一堆词的袋子\"：只数每个词出现几次，完全不管顺序。",
+      "prereq": ["chinese-segmentation", "feature"],
+      "related": ["tf-idf", "text-vectorization", "naive-bayes"],
+      "sources": ["sklearn-feature-extraction", "sklearn-countvectorizer", "jurafsky-slp3"],
+      "map": "第 4 次课写的\"关键词词频统计器\"就是词袋的手工版；这一课把它标准化成机器能吃的向量。"
+    },
+    {
+      "id": "tf-idf",
+      "zh": "TF-IDF",
+      "en": "TF-IDF",
+      "lesson": 8,
+      "def": "一个词在本篇里越常见、在整个语料里越罕见，它就越有分量。",
+      "prereq": ["bag-of-words"],
+      "related": ["text-vectorization", "naive-bayes", "logistic-regression"],
+      "sources": ["sklearn-feature-extraction", "sklearn-tfidfvectorizer", "jurafsky-slp3"],
+      "map": "第 8 次课下半场的重点。它解决词袋的一个硬伤：\"的、了、很\"这类到处都有的词不该被当成信号。"
+    },
+    {
+      "id": "classifier",
+      "zh": "分类器",
+      "en": "Classifier",
+      "lesson": 9,
+      "def": "一个把输入判进某个类别的函数；\"训练\"就是在调它的参数。",
+      "prereq": ["supervised-learning"],
+      "related": ["naive-bayes", "logistic-regression", "confusion-matrix"],
+      "sources": ["sklearn-supervised-learning", "sklearn-getting-started", "sklearn-glossary"],
+      "map": "第 9 次课的主角。这一课会用几行 sklearn 代码搭出第一个分类器，代码短到会让人怀疑\"这也算 AI\"。"
+    },
+    {
+      "id": "train-test-split",
+      "zh": "训练集与测试集",
+      "en": "Train-Test Split",
+      "lesson": 9,
+      "def": "必须留一部分数据不给模型看，才能分清它是真会还是背下来了。",
+      "prereq": ["supervised-learning", "labeled-data"],
+      "related": ["baseline", "accuracy", "domain-shift"],
+      "sources": ["sklearn-cross-validation", "sklearn-train-test-split", "sklearn-model-evaluation"],
+      "map": "第 9 次课最关键的一步，也是全课程最大的一个坑：7765 条语料是严格按标签排好序的，直接按顺序切，测试集里会一条正例都没有。"
+    },
+    {
+      "id": "baseline",
+      "zh": "基线",
+      "en": "Baseline",
+      "lesson": 9,
+      "def": "一个笨到不能再笨的做法，用来判断模型到底有没有真本事。",
+      "prereq": ["train-test-split"],
+      "related": ["accuracy", "naive-bayes", "classifier"],
+      "sources": ["sklearn-dummyclassifier", "sklearn-model-evaluation", "sklearn-glossary"],
+      "map": "第 9 次课的\"啊哈时刻\"：全部猜正面就有 68.38% 准确率。没有基线，76% 看起来不错；有了基线才知道只多赚 8 个点。"
+    },
+    {
+      "id": "naive-bayes",
+      "zh": "朴素贝叶斯",
+      "en": "Naive Bayes",
+      "lesson": 9,
+      "def": "靠数词频算概率的分类器，简单到近乎离谱，文本任务上却很能打。",
+      "prereq": ["tf-idf", "train-test-split"],
+      "related": ["classifier", "logistic-regression", "baseline"],
+      "sources": ["sklearn-naive-bayes", "sklearn-multinomialnb", "jurafsky-slp3"],
+      "map": "第 9 次课要跑通的第一个真实模型，实测准确率 76.75%——只比\"全猜正面\"的基线高 8 个点。"
+    },
+    {
+      "id": "accuracy",
+      "zh": "准确率",
+      "en": "Accuracy",
+      "lesson": 10,
+      "def": "猜对所有样本的比例；在类别不均衡时，它会骗人。",
+      "prereq": ["train-test-split"],
+      "related": ["confusion-matrix", "precision-recall", "baseline"],
+      "sources": ["sklearn-model-evaluation", "sklearn-classification-report", "sklearn-glossary"],
+      "map": "第 10 次课的第一个反直觉结论：准确率是四个指标里最容易看走眼的那个，因为把正负两类错误一视同仁了。"
+    },
+    {
+      "id": "confusion-matrix",
+      "zh": "混淆矩阵",
+      "en": "Confusion Matrix",
+      "lesson": 10,
+      "def": "把\"猜对\"拆成两半、\"猜错\"也拆成两半的一张 2×2 表。",
+      "prereq": ["accuracy"],
+      "related": ["precision-recall", "classifier", "accuracy"],
+      "sources": ["sklearn-confusion-matrix", "sklearn-plot-confusion-matrix", "sklearn-model-evaluation"],
+      "map": "第 10 次课下半场。准确率只有一个数字，混淆矩阵是它的\"拆解镜头\"，精确率与召回率都从这里长出来。"
+    },
+    {
+      "id": "precision-recall",
+      "zh": "精确率与召回率",
+      "en": "Precision & Recall",
+      "lesson": 10,
+      "def": "精确率管\"报出来的准不准\"，召回率管\"该报的漏没漏\"。",
+      "prereq": ["confusion-matrix"],
+      "related": ["accuracy", "confusion-matrix", "domain-shift"],
+      "sources": ["sklearn-classification-report", "sklearn-model-evaluation", "sklearn-glossary"],
+      "map": "第 10 次课的落点：两个指标往相反方向拉，选哪个取决于漏报和误报哪个代价更大——这一步是业务判断，不是技术问题。"
+    },
+    {
+      "id": "logistic-regression",
+      "zh": "逻辑回归",
+      "en": "Logistic Regression",
+      "lesson": 11,
+      "def": "给每个特征学一个权重再加权求和的分类器；名字带\"回归\"，干的却是分类。",
+      "prereq": ["classifier", "tf-idf"],
+      "related": ["naive-bayes", "precision-recall", "classifier"],
+      "sources": ["sklearn-linear-model", "sklearn-logisticregression", "jurafsky-slp3"],
+      "map": "第 11 次课的主角。同一份数据换算法，从朴素贝叶斯的 76.75% 到逻辑回归的 86.67%——差 10 个点，说明\"选对算法\"比\"反复调参\"重要得多。"
+    },
+    {
+      "id": "domain-shift",
+      "zh": "领域偏移",
+      "en": "Domain Shift",
+      "lesson": 11,
+      "def": "在 A 领域训好的模型，到了分布不一样的 B 领域就不灵了。",
+      "prereq": ["train-test-split", "accuracy"],
+      "related": ["precision-recall", "baseline", "pretrained-model"],
+      "sources": ["arxiv-ood-survey", "sklearn-real-world-datasets", "sklearn-20newsgroups"],
+      "map": "第 11 次课的下半场实验：酒店评论训出来的模型去判新闻短评，会发现它其实在靠\"猜正面\"混日子。这也是 SnowNLP 只有 71.41% 的原因之一。"
+    },
+    {
+      "id": "word-embedding",
+      "zh": "词向量",
+      "en": "Word Embedding",
+      "lesson": 12,
+      "def": "把词表示成一串稠密数字，意思相近的词在这套数字里离得近。",
+      "prereq": ["text-vectorization"],
+      "related": ["tf-idf", "pretrained-model", "chinese-segmentation"],
+      "sources": ["arxiv-word2vec", "arxiv-sbert", "pytorch-tutorials"],
+      "map": "第 12 次课上半场。它和 TF-IDF 是两种世界观：TF-IDF 里\"高兴\"和\"开心\"毫无关系，词向量里它们挨得很近。"
+    },
+    {
+      "id": "pretrained-model",
+      "zh": "预训练模型",
+      "en": "Pre-trained Model",
+      "lesson": 12,
+      "def": "别人用海量文本先练好的模型，拿来做自己的任务不必从零开始。",
+      "prereq": ["word-embedding", "classifier"],
+      "related": ["llm-finetuning", "domain-shift", "machine-learning"],
+      "sources": ["arxiv-bert", "github-transformers", "pypi-transformers"],
+      "map": "第 12 次课下半场。它是\"领域偏移\"的一种正面解法：模型见的文本足够杂，换领域时不至于立刻失能。"
+    },
+    {
+      "id": "llm-finetuning",
+      "zh": "大模型与微调",
+      "en": "LLM & Fine-tuning",
+      "lesson": 13,
+      "def": "用少量自己的数据，把通用大模型调得更贴合具体任务。",
+      "prereq": ["pretrained-model"],
+      "related": ["domain-shift", "algorithmic-bias", "pretrained-model"],
+      "sources": ["arxiv-gpt3", "arxiv-lora", "arxiv-transformer"],
+      "map": "第 13 次课。到这一步你会自然想：既然大模型这么强，前面六次课白学了吗？答案是没有——评估它、判断它什么时候不靠谱，仍然要靠前面那套指标。"
+    },
+    {
+      "id": "algorithmic-bias",
+      "zh": "算法偏见与伦理",
+      "en": "Algorithmic Bias",
+      "lesson": 13,
+      "def": "模型学的是数据里的偏见，用它做判断就得对后果负责。",
+      "prereq": ["labeled-data", "accuracy"],
+      "related": ["domain-shift", "llm-finetuning", "labeled-data"],
+      "sources": ["propublica-machine-bias", "arxiv-model-cards", "arxiv-adversarial-bias"],
+      "map": "第 13 次课的收尾。第 6 次课你就在问\"这 7765 条标签是谁标的\"，这个问题到这里才算真正回答完。"
+    }
+  ]
+}

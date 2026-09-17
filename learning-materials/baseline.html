@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>基线 Baseline · AI 基础概念</title>
+<style>
+  :root{
+    --bg:#f7f8fa; --card:#ffffff; --ink:#1f2329; --sub:#5c6370;
+    --line:#e6e8eb; --accent:#3b6ef5; --accent-soft:#eaf0ff; --warn:#b8860b;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+        background:var(--bg);color:var(--ink);line-height:1.75;padding:32px 16px}
+  .wrap{max-width:880px;margin:0 auto}
+  header{background:var(--accent);color:#fff;border-radius:14px;padding:28px 28px;margin-bottom:22px}
+  header h1{font-size:26px;margin-bottom:8px}
+  header .def{font-size:15px;opacity:.95}
+  header .path{display:inline-block;margin-top:12px;font-size:12px;background:rgba(255,255,255,.18);
+        border-radius:999px;padding:3px 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;
+        padding:22px 24px;margin-bottom:16px}
+  .card h2{font-size:18px;color:var(--accent);margin-bottom:12px;
+        border-left:4px solid var(--accent);padding-left:10px}
+  .card h3{font-size:15px;margin:16px 0 8px}
+  ul,ol{margin-left:20px}
+  li{margin:6px 0}
+  .tag{display:inline-block;background:var(--accent-soft);color:var(--accent);
+        font-size:12px;padding:2px 10px;border-radius:999px;margin-right:6px}
+  .warn{background:#fff8e6;border:1px solid #f3e2b3;color:#7a5b00;
+        border-radius:10px;padding:12px 14px;font-size:14px}
+  .src a{color:var(--accent);text-decoration:none}
+  .src a:hover{text-decoration:underline}
+  .quiz b{color:var(--warn)}
+  table{border-collapse:collapse;width:100%;margin-top:12px}
+  th,td{border:1px solid var(--line);padding:9px 11px;text-align:left;font-size:14px;vertical-align:top}
+  th{background:var(--accent-soft)}
+  .quiz-opt{display:block;width:100%;text-align:left;margin:8px 0;padding:10px 14px;
+    border:1px solid var(--line);border-radius:10px;background:#fff;cursor:pointer;
+    font-size:14px;color:var(--ink);transition:.15s}
+  .quiz-opt:hover{border-color:var(--accent)}
+  .quiz-opt.correct{border-color:#2e9e5b;background:#eafaf0;color:#1c7a43}
+  .quiz-opt.wrong{border-color:#d9534f;background:#fdecea;color:#a9322b}
+  .feedback{margin-top:8px;font-size:14px;padding:10px 12px;border-radius:10px;display:none}
+  .feedback.show{display:block}
+  .feedback.ok{background:#eafaf0;border:1px solid #bfe9cd;color:#1c7a43}
+  .feedback.no{background:#fdecea;border:1px solid #f3c6c2;color:#a9322b}
+  .score{margin-top:14px;font-weight:600;color:var(--accent)}
+  details{margin:8px 0;font-size:14px}
+  summary{cursor:pointer;color:var(--accent);font-weight:600}
+  details .ans{background:#f7f8fa;border-left:3px solid var(--line);
+        padding:10px 12px;margin-top:8px;border-radius:0 8px 8px 0}
+  .navrow{margin:8px 0;font-size:14px;line-height:2}
+  .navrow a{color:var(--accent);text-decoration:none;margin-right:10px}
+  .navrow a:hover{text-decoration:underline}
+  .navrow .tag{background:#f0f2f5;color:var(--sub)}
+  footer{text-align:center;color:var(--sub);font-size:13px;margin-top:18px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <h1>基线 Baseline</h1>
+    <p class="def">一个笨到不能再笨的做法，用来判断模型到底有没有真本事。</p>
+    <span class="path">第 9 次课 · 概念 11 / 21 · 给模型设一条及格线</span>
+  </header>
+
+  <div class="card">
+    <h2>① 学习目标</h2>
+    <ol>
+      <li>能说清「基线」是什么、为什么必须有它，并能在自己手上的数据里动手算出一个多数类基线。</li>
+      <li>拿到任何一个准确率数字时，第一反应是先问「基线是多少」，而不是先问「够不够高」。</li>
+      <li>能区分多数类基线、随机基线与现役流程基线，并判断在具体场景里该跟哪一个比。</li>
+    </ol>
+  </div>
+
+  <div class="card">
+    <h2>② 核心问题</h2>
+    <ol>
+      <li>76.75% 的准确率，凭什么说它「只比什么都不做多赚 8 个点」？这 8 个点是怎么算出来的？</li>
+      <li>一个什么都不学的笨办法，凭什么也算一个「模型」？它到底「学」到了什么？</li>
+      <li>拿模型准确率和「随机猜 50%」去比，这个错误具体错在哪一步？</li>
+      <li>什么时候该换一种基线？如果两类各占一半，基线还会是 68.38% 吗？</li>
+    </ol>
+  </div>
+
+  <div class="card">
+    <h2>③ 个人化概念解释</h2>
+
+    <p>我想到的是中学化学实验里的一条规矩：想知道一种新肥料有没有用，不能只看施了肥的那块地长得高不高，<b>必须同时留一块什么都不施的地跟它比</b>。那块空地就是基线。它本身不产生任何价值，可它是唯一能回答「肥料到底有没有用」的参照物。</p>
+
+    <p>把这块空地搬到第 9 次课的情感分类任务上，事情是这样：</p>
+    <ul>
+      <li>语料 <code>ChnSentiCorp_htl_all.csv</code> 共 7766 个数据行，清洗后留下 <b>7765 条</b>有效样本，其中<b>正面 5322 条、负面 2443 条</b>，正面占 <b>68.54%</b>。</li>
+      <li>也就是说，随手抓一条评论闭着眼睛说「这是正面」，对的概率本来就接近七成。</li>
+      <li>我按 8 : 2 划分、随机种子设为 42，得到测试集 <b>1553 条</b>。在这 1553 条上，一个什么都不学、<b>永远输出「正面」</b>的笨办法，拿到 <b>68.38%</b> 的准确率。</li>
+    </ul>
+
+    <p>这 68.38% 就是我这条实验线的基线。<b>它的全部意义在于把「绝对分数」翻译成「增量」。</b></p>
+
+    <p>没有基线的时候，我看到朴素贝叶斯的 76.75%，第一反应是「快八成了，还不错」。有了基线之后我才看明白：这个模型真正贡献的只有 <b>76.75% − 68.38% = 8.37 个百分点</b>；剩下那 68.38% 是数据本身白送的——因为正面评论本来就多。同一份数据、同一个数字，加不加基线，我得到的结论完全不同。</p>
+
+    <div class="warn">
+      <b>新手最常见的一个错误：</b>拿模型的准确率和「随机猜的 50%」比。这个 50% 只在两类各占一半的数据上才成立。我们这份语料正面占 68.54%，瞎猜的真实水位是 68.38%，不是 50%。如果拿 76.75% 去比 50%，会得出「高出 26 个多点、相当不错」的结论——<b>这个结论从第一步就错了</b>，而且它会让我彻底失去继续把模型做好的动力。判断模型好坏的第一步，永远是先把基线算出来。
+    </div>
+
+    <p>所以我的总结是：<b>基线不是「下限」这么简单，它是这道题的水位线。</b>水位线以下没人在乎你游得怎么样，因为那是水托着你。全班平均分 68 分的卷子，你考 70 分，说明不了任何事。</p>
+
+    <p style="margin-top:14px;font-size:14px;color:var(--sub)">
+      对应 13 次课学习地图：这一课是第 9 次课的「啊哈时刻」——全部猜正面就有 68.38% 的准确率。没有基线，76% 看起来不错；有了基线才知道只多赚 8 个点。
+    </p>
+  </div>
+
+  <div class="card">
+    <h2>④ 核心机制 / 组成结构</h2>
+
+    <h3>四种常见的基线</h3>
+    <table>
+      <tr><th>基线类型</th><th>怎么判</th><th>什么时候用</th><th>本课程里的位置</th></tr>
+      <tr><td><b>多数类基线</b>（常量基线）</td><td>永远输出训练集里样本最多的那个类别</td><td>类别不均衡时最基本的一条线</td><td>全猜正面，测试集 <b>68.38%</b></td></tr>
+      <tr><td><b>按比例随机基线</b></td><td>按训练集里各类别的真实占比随机抽一个类别输出</td><td>想知道「不学任何模式、只照抄分布」能得多少分</td><td>期望值与多数类基线接近，但每次结果会抖动</td></tr>
+      <tr><td><b>等概率随机基线</b></td><td>每个类别等概率随机抽，两类时就是 50%</td><td>只在类别均衡的数据集上才有意义</td><td>本课程<b>不适用</b>，正是要避开的那个错觉</td></tr>
+      <tr><td><b>现役流程基线</b></td><td>用人类现在正在用的做法（人工筛、关键词表、旧系统）跑一遍</td><td>真实项目里最有说服力的参照物</td><td>第 11 次课做 SnowNLP 对照时用到这个思路</td></tr>
+    </table>
+
+    <h3>算一个基线，只要几步统计</h3>
+    <ol>
+      <li><b>数标签</b>——正面 5322 条、负面 2443 条，加起来 7765 条。</li>
+      <li><b>找多数类</b>——正面最多，占比 5322 ÷ 7765 = <b>68.54%</b>。</li>
+      <li><b>按同样的划分方式切一遍</b>——在 1553 条测试集上，这个占比表现为 <b>68.38%</b> 的准确率。</li>
+      <li><b>写进报告</b>——后面所有模型的成绩都必须跟这个数并列出现，否则读者无法判断。</li>
+    </ol>
+
+    <h3>scikit-learn 里它长什么样</h3>
+    <p>官方专门准备了一个用来做「笨办法」的类：<code>DummyClassifier</code>。它的 <code>strategy</code> 参数里就有「永远预测多数类」这一档，等于把「全猜正面」这件事标准化成了一个可以被 <code>fit</code>、被 <code>predict</code> 的估计器。这个设计的好处很实际：它的接口和朴素贝叶斯、逻辑回归完全一样，所以能在同一段评估代码里直接替换、直接对比，不用为了「算个基线」单独写一套脚本。</p>
+
+    <h3>基线不能替代什么</h3>
+    <p>它只回答<b>「有没有比什么都不做强」</b>，不回答<b>「够不够好」</b>。68.38% 的笨办法一条负面评论都抓不出来，可它在准确率上看起来并不难看。够不够好要去第 10 次课，看混淆矩阵、精确率和召回率。</p>
+  </div>
+
+  <div class="card">
+    <h2>⑤ 具体应用场景</h2>
+
+    <p>目标：给第 9 次课的情感分类实验定一条及格线，让后面每一个模型的成绩都有参照。</p>
+
+    <table>
+      <tr><th>阶段</th><th>具体动作</th><th>本例的数据</th></tr>
+      <tr><td>输入</td><td>一份已经清洗好的中文酒店评论语料</td><td>7765 条有效样本：正面 5322 条（68.54%）、负面 2443 条；负面评论平均 164.4 字，正面平均 112.1 字</td></tr>
+      <tr><td>处理</td><td>先按 8 : 2 划分（随机种子 42），再统计训练集里的多数类占比</td><td>训练集 6212 条、测试集 1553 条</td></tr>
+      <tr><td>输出</td><td>得到一条可以直接写进报告的及格线</td><td>基线（全猜正面）<b>68.38%</b></td></tr>
+    </table>
+
+    <h3>四条成绩线放在一起看</h3>
+    <table>
+      <tr><th>做法</th><th>测试集准确率</th><th>相对基线</th></tr>
+      <tr><td>全猜正面（基线）</td><td>68.38%</td><td>—— 什么都不做的水位</td></tr>
+      <tr><td>SnowNLP（别人训好的通用模型）</td><td>71.41%</td><td>+3.03 个点</td></tr>
+      <tr><td>朴素贝叶斯（第 9 次课自己训的第一个模型）</td><td>76.75%</td><td>+8.37 个点</td></tr>
+      <tr><td>逻辑回归（第 11 次课换个算法）</td><td>86.67%</td><td>+18.29 个点</td></tr>
+    </table>
+
+    <h3>这张表教我的两件事</h3>
+    <p>第一，<b>只报绝对分数是没有信息量的</b>。76.75% 单独看像个笑话，写成「+8.37 个点」才说明它确实在干活；86.67% 单独看很漂亮，写成「+18.29 个点」才知道这次换算法是真的赚到了。</p>
+    <p>第二，现成模型不等于更好。SnowNLP 是别人在大规模语料上训好的，在这个任务上只有 71.41%，比我自己训的朴素贝叶斯还低 <b>5.34 个点</b>。原因不是它差，而是它学的是别人的数据分布——这件事第 11 次课的「领域偏移」会专门解释。</p>
+
+    <h3>如果我要把这件事再做第二遍，我会按这个顺序操作</h3>
+    <ol>
+      <li>先把标签分布打出来，看清不均衡到什么程度；</li>
+      <li>算出多数类基线，写死在实验记录里；</li>
+      <li>再跑真模型；</li>
+      <li>报结果时同时给「绝对准确率」和「相对基线的增量」两个数。</li>
+    </ol>
+  </div>
+
+  <div class="card">
+    <h2>⑥ 概念辨析、使用边界与易混淆知识点</h2>
+
+    <h3>基线 vs 随机猜 vs 及格线</h3>
+    <table>
+      <tr><th>维度</th><th>基线</th><th>随机猜</th><th>及格线</th></tr>
+      <tr><td>数值从哪来</td><td>从数据的真实标签分布算出来</td><td>默认各类等概率，不看数据</td><td>由人根据业务需要设定</td></tr>
+      <tr><td>本课程里的值</td><td>68.38%</td><td>50%（不适用）</td><td>没有固定值，取决于业务</td></tr>
+      <tr><td>用途</td><td>判断模型有没有在学东西</td><td>几乎没有用途，容易误导</td><td>判断能不能上线</td></tr>
+    </table>
+
+    <h3>易混淆辨析表</h3>
+    <table>
+      <tr><th>易混淆对象</th><th>关键区别</th><th>一句话区分</th></tr>
+      <tr><td>基线 vs 随机猜</td><td>随机猜默认两类等概率，基线按数据的真实分布来</td><td>在 68 : 32 的数据上，「瞎猜」是 68%，不是 50%</td></tr>
+      <tr><td>基线 vs 旧系统成绩</td><td>旧系统也花成本、也会犯错，它是另一个参照系</td><td>跟多数类比叫及格线，跟现役流程比叫上线门槛</td></tr>
+      <tr><td>基线 vs 损失函数的初值</td><td>一个是对外汇报的尺子，一个是训练内部的目标</td><td>一个给读者看，一个给优化器看</td></tr>
+      <tr><td>基线 vs 理论下限</td><td>理论下限是最差情况，基线是很差但极容易达到</td><td>闭着眼睛猜就能达到的，才叫基线</td></tr>
+    </table>
+
+    <h3>使用边界——基线什么时候会骗你</h3>
+    <ul>
+      <li><b>类别均衡时它信息量很小。</b>两类各占一半，多数类基线就是 50% 左右，此时它的作用退化成「确认数据没有偏」，起不到拉开差距的作用。</li>
+      <li><b>只看准确率时它会盖住严重问题。</b>全猜正面确实有 68.38%，可它一条负面评论都识别不出来。如果任务是把差评挑出来优先处理，这个「及格」的模型价值为零。</li>
+      <li><b>准确率的基线不能搬到别的指标上。</b>如果你真正关心召回率，基线就该换成「全猜正面时的召回率与精确率」，那是另一组数字。</li>
+      <li><b>它只是「什么都不做」的水位，不是「替代人工」的门槛。</b>真实项目里最有说服力的基线，是量出现在人工流程的成绩。</li>
+    </ul>
+
+    <p><b>一句话小结：</b>基线是用来把绝对分数翻译成增量的。任何汇报模型成绩的场合，先报基线，再报模型。</p>
+  </div>
+
+  <div class="card">
+    <h2>⑦ 自测问题</h2>
+
+    <details>
+      <summary>1. 为什么一个「全部猜正面」的笨办法能拿到 68.38% 的准确率？这个数字是怎么来的？</summary>
+      <div class="ans">
+        因为这份语料本身<b>极度不均衡</b>。7765 条有效样本里正面 5322 条、负面 2443 条，正面占 68.54%。一个永远输出「正面」的分类器，会在所有正面样本上判对、在所有负面样本上判错，于是它在测试集上的准确率就等于正面样本所占的比例，约 68.38%。<br>
+        这个数跟它「聪明不聪明」完全无关，纯粹由标签分布决定。由此得到一条硬规矩：<b>在这份数据上，任何不高于 68.38% 的准确率，都等于什么都没做。</b>
+      </div>
+    </details>
+
+    <details>
+      <summary>2. 一个新模型报出 70% 的准确率，能不能说它「比随机猜高 20 个点」？</summary>
+      <div class="ans">
+        <b>不能，这句话有两处错。</b><br>
+        第一处：「随机猜 50%」这个基准不成立。50% 只适用于两类各占一半的数据，而这份数据正面占 68.54%，瞎猜的真实水位是 68.38%。70% 相对基线的增量只有约 1.6 个点，几乎等于没干活。<br>
+        第二处：即便数据真的均衡，也应该明确写出「随机基线」的定义是什么（等概率挑一个类别），而不是含糊地说「随机猜」。<br>
+        正确说法是：<b>70% 比多数类基线 68.38% 高约 1.6 个百分点。</b>
+      </div>
+    </details>
+
+    <details>
+      <summary>3. 基线是不是「模型的及格线」？它会不会掩盖问题？</summary>
+      <div class="ans">
+        它是及格线的第一层，但它<b>不检查质量</b>。全猜正面的做法在这份数据上有 68.38%，可它一条负面评论也识别不出来。如果编辑部的任务是把差评挑给客服优先处理，这个「及格」的模型价值为零。<br>
+        所以正确用法是两段式：先用准确率基线确认模型确实在学东西，再立刻去第 10 次课看混淆矩阵、精确率和召回率，确认它学的是不是你想要的那件事。
+      </div>
+    </details>
+
+    <details>
+      <summary>4. 如果我想给一个已经能跑的分类器再设一条「更有意义」的基线，可以从哪些方向下手？</summary>
+      <div class="ans">
+        三个方向。<br>
+        <b>换成现役流程基线：</b>把现在人工筛评论的效率或准确率量出来，那才是真正要超越的对象。<br>
+        <b>换成指标基线：</b>如果业务更怕漏掉差评，就报「全猜正面时的召回率与精确率」，再看模型愿意用多少精确率换回多少召回率。<br>
+        <b>换成数据基线：</b>换一个领域的数据集重算多数类占比——分布一变，水位就变，旧基线立刻失效（这是第 11 次课的内容）。
+      </div>
+    </details>
+  </div>
+
+  <div class="card">
+    <h2>⑧ 自测选择题（互动）</h2>
+
+    <div class="quiz q" data-answer="b"
+         data-explain="正面评论 5322 条、占 68.54%，负面只有 2443 条。永远猜多数类的策略会蒙对全部正面样本，准确率天然就等于正面占比。68.38% 是数据白送的分，不是模型挣来的分。">
+      <p><b>1. 本课程里「全猜正面」能拿到 68.38% 的准确率，根本原因是什么？</b></p>
+      <button class="quiz-opt" data-opt="a">A. 因为朴素贝叶斯这个算法太简单</button>
+      <button class="quiz-opt" data-opt="b">B. 因为正面样本占绝大多数，标签严重不均衡</button>
+      <button class="quiz-opt" data-opt="c">C. 因为代码里写错了预测逻辑</button>
+      <button class="quiz-opt" data-opt="d">D. 因为测试集太小，1553 条不够用</button>
+      <div class="feedback"></div>
+    </div>
+
+    <div class="quiz q" data-answer="b"
+         data-explain="只有相对基线的增量才能说明模型有没有真本事。76.75% 减 68.38% 等于 8.37 个百分点，这才是朴素贝叶斯真正贡献的部分。跟 50% 比会得出「高出 26 个点」的错觉，因为 50% 只适用于类别均衡的数据。">
+      <p><b>2. 判断「76.75% 的准确率算不算好」，正确的做法是？</b></p>
+      <button class="quiz-opt" data-opt="a">A. 跟随机猜的 50% 比，看高出多少</button>
+      <button class="quiz-opt" data-opt="b">B. 跟多数类基线 68.38% 比，看超出多少</button>
+      <button class="quiz-opt" data-opt="c">C. 看模型训练了多少轮</button>
+      <button class="quiz-opt" data-opt="d">D. 看准确率有没有超过 75% 这条线</button>
+      <div class="feedback"></div>
+    </div>
+
+    <div class="quiz q" data-answer="a"
+         data-explain="基线可以完全不学东西，或者只学「哪个类别最多」这一个常数。scikit-learn 用 DummyClassifier 把它标准化成一个和真模型接口一致的估计器，方便在同一段评估代码里对照。基线的数值取决于数据分布，换数据集就要重算。">
+      <p><b>3. 关于基线，下面哪种说法是对的？</b></p>
+      <button class="quiz-opt" data-opt="a">A. 它是一种「什么都不学」的估计器，官方提供了 DummyClassifier 这类实现</button>
+      <button class="quiz-opt" data-opt="b">B. 基线必须用深度学习模型来算才有意义</button>
+      <button class="quiz-opt" data-opt="c">C. 基线算一次就够，对所有数据集都通用</button>
+      <button class="quiz-opt" data-opt="d">D. 基线数值越高，说明模型越好</button>
+      <div class="feedback"></div>
+    </div>
+
+    <div class="quiz q" data-answer="b"
+         data-explain="全猜正面就是最极端的例子：68.38% 的准确率、零条负面被识别。准确率把两类错误一视同仁，当一类占绝大多数时，它对「模型到底会不会干活」几乎没有分辨力。这正是第 10 次课要解决的问题。">
+      <p><b>4. 下面哪一条是「只报准确率」会带来的实际风险？</b></p>
+      <button class="quiz-opt" data-opt="a">A. 模型训练速度会明显变慢</button>
+      <button class="quiz-opt" data-opt="b">B. 准确率高的模型可能一条负面样本都识别不出来，数字上却看起来合格</button>
+      <button class="quiz-opt" data-opt="c">C. 测试集会被自动缩小</button>
+      <button class="quiz-opt" data-opt="d">D. 模型会忘记训练时见过的样本</button>
+      <div class="feedback"></div>
+    </div>
+
+    <div class="score" id="score">已答对 0 / 4 题</div>
+  </div>
+
+  <div class="card src">
+    <h2>⑨ 参考来源（已核实可达）</h2>
+    <ul>
+      <li><a href="https://scikit-learn.org/stable/modules/generated/sklearn.dummy.DummyClassifier.html" target="_blank" rel="noopener">scikit-learn API：DummyClassifier</a> —— 官方提供的「笨办法」基线实现，含「永远预测多数类」等策略，用来给真模型设一条及格线，可对照本页 ④ 的四种基线表。</li>
+      <li><a href="https://scikit-learn.org/stable/modules/model_evaluation.html" target="_blank" rel="noopener">scikit-learn 官方：模型评估指标</a> —— 准确率、精确率、召回率、F1 与混淆矩阵的官方口径，含多分类与不均衡情形的说明，正是本页 ⑥「基线什么时候会骗你」那一节的依据。</li>
+      <li><a href="https://scikit-learn.org/stable/glossary.html" target="_blank" rel="noopener">scikit-learn 官方术语表</a> —— 逐条定义 samples / features / target / estimator / classification 等术语，适合用来校准本页「基线 / 估计器 / 多数类」这些中文译名与英文原词的对应。</li>
+    </ul>
+  </div>
+
+  <!--CONCEPT-NAV-START-->
+  <div class="card nav">
+    <h2>概念网络导航</h2>
+    <div class="navrow"><span class="tag">前置</span> <a href="train-test-split.html">训练集与测试集</a></div>
+    <div class="navrow"><span class="tag">相关</span> <a href="accuracy.html">准确率</a><a href="naive-bayes.html">朴素贝叶斯</a><a href="classifier.html">分类器</a></div>
+    <div class="navrow"><span class="tag">顺序</span> <a href="train-test-split.html">← 上一概念：训练集与测试集</a>　<a href="naive-bayes.html">下一概念：朴素贝叶斯 →</a></div>
+    <div class="navrow"><span class="tag">课次</span> 第 9 次课 · 第一个分类器　<span class="tag"><a href="../index.html">返回概念目录</a></span></div>
+  </div>
+  <!--CONCEPT-NAV-END-->
+
+  <footer>由 concept-learner-skill 生成 · 已人工核查来源与表述</footer>
+</div>
+
+<script>
+document.querySelectorAll('.q').forEach(function(q){
+  var answer=q.dataset.answer;
+  var fb=q.querySelector('.feedback');
+  q.querySelectorAll('.quiz-opt').forEach(function(btn){
+    btn.addEventListener('click',function(){
+      q.querySelectorAll('.quiz-opt').forEach(function(b){b.classList.remove('correct','wrong');});
+      var pick=btn.dataset.opt;
+      if(pick===answer){
+        btn.classList.add('correct');
+        q.classList.add('answered-correct');
+        fb.className='feedback show ok';
+      }else{
+        btn.classList.add('wrong');
+        var right=q.querySelector('.quiz-opt[data-opt="'+answer+'"]');
+        if(right) right.classList.add('correct');
+        q.classList.remove('answered-correct');
+        fb.className='feedback show no';
+      }
+      fb.innerHTML='<b>'+(pick===answer?'✓ 回答正确。':'✗ 回答错误。')+'</b> '+q.dataset.explain;
+      updateScore();
+    });
+  });
+});
+function updateScore(){
+  var total=document.querySelectorAll('.q').length;
+  var ok=document.querySelectorAll('.q.answered-correct').length;
+  document.getElementById('score').textContent='已答对 '+ok+' / '+total+' 题'+(ok===total?' —— 全部正确，掌握良好！':'');
+}
+</script>
+</body>
+</html>

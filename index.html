@@ -3,39 +3,257 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>AI 基础概念学习仓库</title>
+<title>AI 基础概念学习目录</title>
 <style>
+  :root{
+    --bg:#f7f8fa; --card:#ffffff; --ink:#1f2329; --sub:#5c6370;
+    --line:#e6e8eb; --accent:#3b6ef5; --accent-soft:#eaf0ff;
+  }
   *{box-sizing:border-box;margin:0;padding:0}
   body{font-family:-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
-        background:#f7f8fa;color:#1f2329;line-height:1.8;padding:40px 16px}
-  .wrap{max-width:760px;margin:0 auto}
-  header{background:#3b6ef5;color:#fff;border-radius:14px;padding:30px;margin-bottom:24px}
+        background:var(--bg);color:var(--ink);line-height:1.75;padding:32px 16px}
+  .wrap{max-width:1100px;margin:0 auto}
+  header{background:var(--accent);color:#fff;border-radius:14px;padding:30px 30px;margin-bottom:20px}
   header h1{font-size:26px;margin-bottom:8px}
-  header p{opacity:.95}
-  ul{list-style:none}
-  li{margin:12px 0}
-  a{display:block;background:#fff;border:1px solid #e6e8eb;border-radius:12px;
-     padding:16px 18px;text-decoration:none;color:#1f2329;font-weight:600;
-     transition:.15s}
-  a:hover{border-color:#3b6ef5;box-shadow:0 4px 14px rgba(59,110,245,.12)}
-  a span{display:block;font-weight:400;color:#5c6370;font-size:14px;margin-top:4px}
-  footer{text-align:center;color:#5c6370;font-size:13px;margin-top:22px}
+  header p{opacity:.95;font-size:15px}
+  header .who{font-size:13px;opacity:.85;margin-top:10px}
+  .stats{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:20px}
+  .stat{flex:1 1 150px;background:var(--card);border:1px solid var(--line);
+        border-radius:12px;padding:14px 16px}
+  .stat b{display:block;font-size:22px;color:var(--accent)}
+  .stat span{font-size:13px;color:var(--sub)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;
+        padding:22px 24px;margin-bottom:16px}
+  .card h2{font-size:18px;color:var(--accent);margin-bottom:12px;
+        border-left:4px solid var(--accent);padding-left:10px}
+  .card h3{font-size:15px;margin:18px 0 6px}
+  .card h3 .topic{font-weight:400;color:var(--sub);font-size:13.5px;margin-left:6px}
+  .card h3 .goal{display:block;font-weight:400;color:var(--sub);font-size:13.5px;margin-top:2px}
+  .graph{width:100%;height:auto;display:block}
+  .legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:14px;font-size:12.5px;color:var(--sub)}
+  .legend i{display:inline-block;width:11px;height:11px;border-radius:3px;
+        margin-right:5px;vertical-align:-1px}
+  .note{font-size:13.5px;color:var(--sub);margin-top:12px}
+  ul.mats{list-style:none;margin:0}
+  ul.mats li{margin:9px 0}
+  ul.mats a{display:block;background:#fff;border:1px solid var(--line);border-radius:12px;
+     padding:14px 16px;text-decoration:none;color:var(--ink);font-weight:600;transition:.15s}
+  ul.mats a:hover{border-color:var(--accent);box-shadow:0 4px 14px rgba(59,110,245,.12)}
+  ul.mats a span{display:block;font-weight:400;color:var(--sub);font-size:13.5px;margin-top:4px}
+  ul.mats a em{font-style:normal;font-size:12px;color:var(--sub);font-weight:400}
+  .pending{opacity:.62}
+  .chip{display:inline-block;font-size:11.5px;padding:1px 9px;border-radius:999px;
+        background:var(--accent-soft);color:var(--accent);margin-left:8px;font-weight:400}
+  .chip.todo{background:#f0f2f5;color:var(--sub)}
+  .pre{font-size:12.5px;color:var(--sub);font-weight:400;margin-top:2px}
+  footer{text-align:center;color:var(--sub);font-size:13px;margin-top:22px}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <header>
-    <h1>AI 基础概念学习仓库</h1>
-    <p>用 concept-learner-skill 生成的个人概念学习资料合集。</p>
-  </header>
-  <ul>
-    <li><a href="learning-materials/agent.html">Agent（智能体）<span>自主感知—决策—执行循环的 AI 系统</span></a></li>
-    <li><a href="learning-materials/llm-context.html">大模型的上下文 Context<span>模型一次推理可见的文本范围与窗口约束</span></a></li>
-    <li><a href="learning-materials/skill.html">Skill（可复用技能）<span>把任务方法固化成可复用、可版本化的技能包</span></a></li>
-    <li><a href="learning-materials/concept-relationship.html">三者关系说明<span>Agent / 上下文 / Skill 的角色、流程图与个人理解</span></a></li>
-    <li><a href="learning-materials/rag.html">RAG（检索增强生成）<span>用同一 Skill 生成的“额外概念”演示，证明 Skill 可复用</span></a></li>
-  </ul>
-  <footer>仓库根目录 README.md 含完整说明与调用方式</footer>
+
+<header>
+<h1>AI 基础概念学习地图</h1>
+<p>与 13 次课学习地图阶段二（第 7–13 次课）一一对应的概念网络</p>
+<div class="who">马旭英 · 新闻学专业大二 · 由 concept-learner-skill 生成 · 概念地图数据源 concepts.json · 来源核验于 2026-09-17</div>
+</header>
+<div class="stats">
+<div class="stat"><b>21</b><span>个概念</span></div>
+<div class="stat"><b>7</b><span>个课次</span></div>
+<div class="stat"><b>38</b><span>条已核实来源</span></div>
+<div class="stat"><b>10</b><span>份资料已生成</span></div>
+</div>
+<div class="card">
+<h2>概念关系图</h2>
+<p class="note">箭头方向表示<b>前置依赖</b>：先读懂箭头起点，再看终点。同一列的概念之间没有强制先后，可以按兴趣读。共 21 个概念、28 条依赖、7 层深度。颜色代表所属课次。</p>
+<svg class="graph" viewBox="0 0 1066 388" role="img" aria-label="概念依赖关系图">
+<defs>
+<marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+<path d="M 0 0 L 10 5 L 0 10 z" fill="#9aa4b2"/></marker>
+</defs>
+<g stroke="#c6ccd6" stroke-width="1.2" fill="none">
+<path d="M 20.0 194.0 C 158.0 194.0 158.0 223.0 296.0 223.0" marker-end="url(#arrow)"/>
+<path d="M 20.0 194.0 C 158.0 194.0 158.0 165.0 296.0 165.0" marker-end="url(#arrow)"/>
+<path d="M 20.0 194.0 C 233.0 194.0 233.0 252.0 446.0 252.0" marker-end="url(#arrow)"/>
+<path d="M 170.0 223.0 C 308.0 223.0 308.0 252.0 446.0 252.0" marker-end="url(#arrow)"/>
+<path d="M 170.0 165.0 C 308.0 165.0 308.0 136.0 446.0 136.0" marker-end="url(#arrow)"/>
+<path d="M 170.0 165.0 C 308.0 165.0 308.0 194.0 446.0 194.0" marker-end="url(#arrow)"/>
+<path d="M 320.0 194.0 C 458.0 194.0 458.0 281.0 596.0 281.0" marker-end="url(#arrow)"/>
+<path d="M 170.0 165.0 C 383.0 165.0 383.0 281.0 596.0 281.0" marker-end="url(#arrow)"/>
+<path d="M 470.0 281.0 C 608.0 281.0 608.0 223.0 746.0 223.0" marker-end="url(#arrow)"/>
+<path d="M 320.0 252.0 C 458.0 252.0 458.0 223.0 596.0 223.0" marker-end="url(#arrow)"/>
+<path d="M 320.0 252.0 C 458.0 252.0 458.0 165.0 596.0 165.0" marker-end="url(#arrow)"/>
+<path d="M 170.0 223.0 C 383.0 223.0 383.0 165.0 596.0 165.0" marker-end="url(#arrow)"/>
+<path d="M 470.0 165.0 C 608.0 165.0 608.0 281.0 746.0 281.0" marker-end="url(#arrow)"/>
+<path d="M 620.0 223.0 C 758.0 223.0 758.0 281.0 896.0 281.0" marker-end="url(#arrow)"/>
+<path d="M 470.0 165.0 C 683.0 165.0 683.0 281.0 896.0 281.0" marker-end="url(#arrow)"/>
+<path d="M 470.0 165.0 C 608.0 165.0 608.0 107.0 746.0 107.0" marker-end="url(#arrow)"/>
+<path d="M 620.0 107.0 C 758.0 107.0 758.0 49.0 896.0 49.0" marker-end="url(#arrow)"/>
+<path d="M 770.0 49.0 C 908.0 49.0 908.0 194.0 1046.0 194.0" marker-end="url(#arrow)"/>
+<path d="M 470.0 223.0 C 683.0 223.0 683.0 107.0 896.0 107.0" marker-end="url(#arrow)"/>
+<path d="M 620.0 223.0 C 758.0 223.0 758.0 107.0 896.0 107.0" marker-end="url(#arrow)"/>
+<path d="M 470.0 165.0 C 683.0 165.0 683.0 165.0 896.0 165.0" marker-end="url(#arrow)"/>
+<path d="M 620.0 107.0 C 758.0 107.0 758.0 165.0 896.0 165.0" marker-end="url(#arrow)"/>
+<path d="M 320.0 136.0 C 458.0 136.0 458.0 107.0 596.0 107.0" marker-end="url(#arrow)"/>
+<path d="M 470.0 107.0 C 608.0 107.0 608.0 165.0 746.0 165.0" marker-end="url(#arrow)"/>
+<path d="M 470.0 223.0 C 608.0 223.0 608.0 165.0 746.0 165.0" marker-end="url(#arrow)"/>
+<path d="M 620.0 165.0 C 758.0 165.0 758.0 223.0 896.0 223.0" marker-end="url(#arrow)"/>
+<path d="M 170.0 223.0 C 533.0 223.0 533.0 339.0 896.0 339.0" marker-end="url(#arrow)"/>
+<path d="M 620.0 107.0 C 758.0 107.0 758.0 339.0 896.0 339.0" marker-end="url(#arrow)"/>
+</g>
+<g><rect x="20.0" y="172.0" width="126" height="44" rx="9" fill="#2563eb" opacity="0.95"/>
+<text x="28.0" y="186.0" fill="#ffffff" fill-opacity="0.72" font-size="9.5" font-family="sans-serif">L7</text>
+<text x="83.0" y="198.5" fill="#ffffff" font-size="12.5" font-family="sans-serif" text-anchor="middle">机器学习</text>
+</g>
+<g><rect x="170.0" y="201.0" width="126" height="44" rx="9" fill="#2563eb" opacity="0.95"/>
+<text x="178.0" y="215.0" fill="#ffffff" fill-opacity="0.72" font-size="9.5" font-family="sans-serif">L7</text>
+<text x="233.0" y="227.5" fill="#ffffff" font-size="12.5" font-family="sans-serif" text-anchor="middle">标注数据与标签</text>
+</g>
+<g><rect x="170.0" y="143.0" width="126" height="44" rx="9" fill="#2563eb" opacity="0.95"/>
+<text x="178.0" y="157.0" fill="#ffffff" fill-opacity="0.72" font-size="9.5" font-family="sans-serif">L7</text>
+<text x="233.0" y="169.5" fill="#ffffff" font-size="12.5" font-family="sans-serif" text-anchor="middle">特征</text>
+</g>
+<g><rect x="320.0" y="230.0" width="126" height="44" rx="9" fill="#2563eb" opacity="0.95"/>
+<text x="328.0" y="244.0" fill="#ffffff" fill-opacity="0.72" font-size="9.5" font-family="sans-serif">L7</text>
+<text x="383.0" y="256.5" fill="#ffffff" font-size="12.5" font-family="sans-serif" text-anchor="middle">监督学习</text>
+</g>
+<g><rect x="320.0" y="114.0" width="126" height="44" rx="9" fill="#0e7490" opacity="0.95"/>
+<text x="328.0" y="128.0" fill="#ffffff" fill-opacity="0.72" font-size="9.5" font-family="sans-serif">L8</text>
+<text x="383.0" y="140.5" fill="#ffffff" font-size="12.5" font-family="sans-serif" text-anchor="middle">文本向量化</text>
+</g>
+<g><rect x="320.0" y="172.0" width="126" height="44" rx="9" fill="#0e7490" opacity="0.95"/>
+<text x="328.0" y="186.0" fill="#ffffff" fill-opacity="0.72" font-size="9.5" font-family="sans-serif">L8</text>
+<text x="383.0" y="198.5" fill="#ffffff" font-size="12.5" font-family="sans-serif" text-anchor="middle">中文分词</text>
+</g>
+<g><rect x="470.0" y="259.0" width="126" height="44" rx="9" fill="#0e7490" opacity="0.95"/>
+<text x="478.0" y="273.0" fill="#ffffff" fill-opacity="0.72" font-size="9.5" font-family="sans-serif">L8</text>
+<text x="533.0" y="285.5" fill="#ffffff" font-size="12.5" font-family="sans-serif" text-anchor="middle">词袋模型</text>
+</g>
+<g><rect x="620.0" y="201.0" width="126" height="44" rx="9" fill="#0e7490" opacity="0.95"/>
+<text x="628.0" y="215.0" fill="#ffffff" fill-opacity="0.72" font-size="9.5" font-family="sans-serif">L8</text>
+<text x="683.0" y="227.5" fill="#ffffff" font-size="12.5" font-family="sans-serif" text-anchor="middle">TF-IDF</text>
+</g>
+<g><rect x="470.0" y="201.0" width="126" height="44" rx="9" fill="#0f766e" opacity="0.95"/>
+<text x="478.0" y="215.0" fill="#ffffff" fill-opacity="0.72" font-size="9.5" font-family="sans-serif">L9</text>
+<text x="533.0" y="227.5" fill="#ffffff" font-size="12.5" font-family="sans-serif" text-anchor="middle">分类器</text>
+</g>
+<g><rect x="470.0" y="143.0" width="126" height="44" rx="9" fill="#0f766e" opacity="0.95"/>
+<text x="478.0" y="157.0" fill="#ffffff" fill-opacity="0.72" font-size="9.5" font-family="sans-serif">L9</text>
+<text x="533.0" y="169.5" fill="#ffffff" font-size="12.5" font-family="sans-serif" text-anchor="middle">训练集与测试集</text>
+</g>
+<g><rect x="620.0" y="259.0" width="126" height="44" rx="9" fill="#0f766e" opacity="0.95"/>
+<text x="628.0" y="273.0" fill="#ffffff" fill-opacity="0.72" font-size="9.5" font-family="sans-serif">L9</text>
+<text x="683.0" y="285.5" fill="#ffffff" font-size="12.5" font-family="sans-serif" text-anchor="middle">基线</text>
+</g>
+<g><rect x="770.0" y="259.0" width="126" height="44" rx="9" fill="#0f766e" opacity="0.95"/>
+<text x="778.0" y="273.0" fill="#ffffff" fill-opacity="0.72" font-size="9.5" font-family="sans-serif">L9</text>
+<text x="833.0" y="285.5" fill="#ffffff" font-size="12.5" font-family="sans-serif" text-anchor="middle">朴素贝叶斯</text>
+</g>
+<g><rect x="620.0" y="85.0" width="126" height="44" rx="9" fill="#4d7c0f" opacity="0.95"/>
+<text x="628.0" y="99.0" fill="#ffffff" fill-opacity="0.72" font-size="9.5" font-family="sans-serif">L10</text>
+<text x="683.0" y="111.5" fill="#ffffff" font-size="12.5" font-family="sans-serif" text-anchor="middle">准确率</text>
+</g>
+<g><rect x="770.0" y="27.0" width="126" height="44" rx="9" fill="#4d7c0f" opacity="0.95"/>
+<text x="778.0" y="41.0" fill="#ffffff" fill-opacity="0.72" font-size="9.5" font-family="sans-serif">L10</text>
+<text x="833.0" y="53.5" fill="#ffffff" font-size="12.5" font-family="sans-serif" text-anchor="middle">混淆矩阵</text>
+</g>
+<g><rect x="920.0" y="172.0" width="126" height="44" rx="9" fill="#4d7c0f" opacity="0.95"/>
+<text x="928.0" y="186.0" fill="#ffffff" fill-opacity="0.72" font-size="9.5" font-family="sans-serif">L10</text>
+<text x="983.0" y="198.5" fill="#ffffff" font-size="12.5" font-family="sans-serif" text-anchor="middle">精确率与召回率</text>
+</g>
+<g><rect x="770.0" y="85.0" width="126" height="44" rx="9" fill="#b45309" opacity="0.95"/>
+<text x="778.0" y="99.0" fill="#ffffff" fill-opacity="0.72" font-size="9.5" font-family="sans-serif">L11</text>
+<text x="833.0" y="111.5" fill="#ffffff" font-size="12.5" font-family="sans-serif" text-anchor="middle">逻辑回归</text>
+</g>
+<g><rect x="770.0" y="143.0" width="126" height="44" rx="9" fill="#b45309" opacity="0.95"/>
+<text x="778.0" y="157.0" fill="#ffffff" fill-opacity="0.72" font-size="9.5" font-family="sans-serif">L11</text>
+<text x="833.0" y="169.5" fill="#ffffff" font-size="12.5" font-family="sans-serif" text-anchor="middle">领域偏移</text>
+</g>
+<g><rect x="470.0" y="85.0" width="126" height="44" rx="9" fill="#be185d" opacity="0.95"/>
+<text x="478.0" y="99.0" fill="#ffffff" fill-opacity="0.72" font-size="9.5" font-family="sans-serif">L12</text>
+<text x="533.0" y="111.5" fill="#ffffff" font-size="12.5" font-family="sans-serif" text-anchor="middle">词向量</text>
+</g>
+<g><rect x="620.0" y="143.0" width="126" height="44" rx="9" fill="#be185d" opacity="0.95"/>
+<text x="628.0" y="157.0" fill="#ffffff" fill-opacity="0.72" font-size="9.5" font-family="sans-serif">L12</text>
+<text x="683.0" y="169.5" fill="#ffffff" font-size="12.5" font-family="sans-serif" text-anchor="middle">预训练模型</text>
+</g>
+<g><rect x="770.0" y="201.0" width="126" height="44" rx="9" fill="#6d28d9" opacity="0.95"/>
+<text x="778.0" y="215.0" fill="#ffffff" fill-opacity="0.72" font-size="9.5" font-family="sans-serif">L13</text>
+<text x="833.0" y="227.5" fill="#ffffff" font-size="12.5" font-family="sans-serif" text-anchor="middle">大模型与微调</text>
+</g>
+<g><rect x="770.0" y="317.0" width="126" height="44" rx="9" fill="#6d28d9" opacity="0.95"/>
+<text x="778.0" y="331.0" fill="#ffffff" fill-opacity="0.72" font-size="9.5" font-family="sans-serif">L13</text>
+<text x="833.0" y="343.5" fill="#ffffff" font-size="12.5" font-family="sans-serif" text-anchor="middle">算法偏见与伦理</text>
+</g>
+</svg>
+<div class="legend">
+<span><i style="background:#2563eb"></i>第 7 次课 · AI 与机器学习是什么</span>
+<span><i style="background:#0e7490"></i>第 8 次课 · 文本怎么变成数字</span>
+<span><i style="background:#0f766e"></i>第 9 次课 · 第一个分类器</span>
+<span><i style="background:#4d7c0f"></i>第 10 次课 · 评估与错误分析</span>
+<span><i style="background:#b45309"></i>第 11 次课 · 算法对比与领域偏移</span>
+<span><i style="background:#be185d"></i>第 12 次课 · 深度学习与大模型</span>
+<span><i style="background:#6d28d9"></i>第 13 次课 · 综合项目与伦理</span>
+</div>
+<p class="note">怎么用这份目录：按课次从上往下读最顺；任何一页底部都有「前置 / 相关 / 顺序」三组链接，可以顺着关系跳到相邻概念。读完一个概念回到本页，就能看到它在整个网络里的位置。</p>
+</div>
+<div class="card">
+<h2>按课次看概念清单</h2>
+<h3>第 7 次课 · AI 与机器学习是什么<span class="topic">4 个概念</span><span class="goal">机器是怎么"学会"一件事的？和写死的规则有什么区别？</span></h3>
+<ul class="mats">
+<li><a class="" href="learning-materials/machine-learning.html">机器学习<span><em>Machine Learning</em> ·  不把规则写死，而是让程序从数据里自己把规律找出来。</span><span class="pre">1 / 21 · 前置：无（本页是起点）</span><span class="chip">已生成</span></a></li>
+<li><a class="" href="learning-materials/labeled-data.html">标注数据与标签<span><em>Labeled Data</em> ·  每条数据都配一个"正确答案"，这是监督学习唯一的口粮。</span><span class="pre">2 / 21 · 前置：机器学习</span><span class="chip">已生成</span></a></li>
+<li><a class="pending" href="learning-materials/feature.html">特征<span><em>Feature</em> ·  从原始数据里挑出来、交给模型的那几路可量化的线索。</span><span class="pre">3 / 21 · 前置：机器学习</span><span class="chip todo">待生成</span></a></li>
+<li><a class="pending" href="learning-materials/supervised-learning.html">监督学习<span><em>Supervised Learning</em> ·  用"有标准答案的数据"来学：给模型看输入，也告诉它正确答案。</span><span class="pre">4 / 21 · 前置：机器学习、标注数据与标签</span><span class="chip todo">待生成</span></a></li>
+</ul>
+<h3>第 8 次课 · 文本怎么变成数字<span class="topic">4 个概念</span><span class="goal">中文没有空格，"词"到底怎么切？计算机眼里的"一段文字"是什么样？</span></h3>
+<ul class="mats">
+<li><a class="" href="learning-materials/text-vectorization.html">文本向量化<span><em>Text Vectorization</em> ·  把一段文字变成一串数字——机器不算文字，只算数字。</span><span class="pre">5 / 21 · 前置：特征</span><span class="chip">已生成</span></a></li>
+<li><a class="" href="learning-materials/chinese-segmentation.html">中文分词<span><em>Chinese Word Segmentation</em> ·  中文词与词之间没有空格，得先定下"一个词从哪切到哪"。</span><span class="pre">6 / 21 · 前置：特征</span><span class="chip">已生成</span></a></li>
+<li><a class="" href="learning-materials/bag-of-words.html">词袋模型<span><em>Bag of Words</em> ·  把一段话当成"一堆词的袋子"：只数每个词出现几次，完全不管顺序。</span><span class="pre">7 / 21 · 前置：中文分词、特征</span><span class="chip">已生成</span></a></li>
+<li><a class="pending" href="learning-materials/tf-idf.html">TF-IDF<span><em>TF-IDF</em> ·  一个词在本篇里越常见、在整个语料里越罕见，它就越有分量。</span><span class="pre">8 / 21 · 前置：词袋模型</span><span class="chip todo">待生成</span></a></li>
+</ul>
+<h3>第 9 次课 · 第一个分类器<span class="topic">4 个概念</span><span class="goal">为什么必须留一部分数据不给模型看？什么叫"基线"？</span></h3>
+<ul class="mats">
+<li><a class="pending" href="learning-materials/classifier.html">分类器<span><em>Classifier</em> ·  一个把输入判进某个类别的函数；"训练"就是在调它的参数。</span><span class="pre">9 / 21 · 前置：监督学习</span><span class="chip todo">待生成</span></a></li>
+<li><a class="pending" href="learning-materials/train-test-split.html">训练集与测试集<span><em>Train-Test Split</em> ·  必须留一部分数据不给模型看，才能分清它是真会还是背下来了。</span><span class="pre">10 / 21 · 前置：监督学习、标注数据与标签</span><span class="chip todo">待生成</span></a></li>
+<li><a class="" href="learning-materials/baseline.html">基线<span><em>Baseline</em> ·  一个笨到不能再笨的做法，用来判断模型到底有没有真本事。</span><span class="pre">11 / 21 · 前置：训练集与测试集</span><span class="chip">已生成</span></a></li>
+<li><a class="pending" href="learning-materials/naive-bayes.html">朴素贝叶斯<span><em>Naive Bayes</em> ·  靠数词频算概率的分类器，简单到近乎离谱，文本任务上却很能打。</span><span class="pre">12 / 21 · 前置：TF-IDF、训练集与测试集</span><span class="chip todo">待生成</span></a></li>
+</ul>
+<h3>第 10 次课 · 评估与错误分析<span class="topic">3 个概念</span><span class="goal">准确率 76% 就算好吗？混淆矩阵里藏着什么？</span></h3>
+<ul class="mats">
+<li><a class="pending" href="learning-materials/accuracy.html">准确率<span><em>Accuracy</em> ·  猜对所有样本的比例；在类别不均衡时，它会骗人。</span><span class="pre">13 / 21 · 前置：训练集与测试集</span><span class="chip todo">待生成</span></a></li>
+<li><a class="" href="learning-materials/confusion-matrix.html">混淆矩阵<span><em>Confusion Matrix</em> ·  把"猜对"拆成两半、"猜错"也拆成两半的一张 2×2 表。</span><span class="pre">14 / 21 · 前置：准确率</span><span class="chip">已生成</span></a></li>
+<li><a class="pending" href="learning-materials/precision-recall.html">精确率与召回率<span><em>Precision & Recall</em> ·  精确率管"报出来的准不准"，召回率管"该报的漏没漏"。</span><span class="pre">15 / 21 · 前置：混淆矩阵</span><span class="chip todo">待生成</span></a></li>
+</ul>
+<h3>第 11 次课 · 算法对比与领域偏移<span class="topic">2 个概念</span><span class="goal">同样一份数据，换个算法差 10 个百分点？换个领域为什么就不灵了？</span></h3>
+<ul class="mats">
+<li><a class="pending" href="learning-materials/logistic-regression.html">逻辑回归<span><em>Logistic Regression</em> ·  给每个特征学一个权重再加权求和的分类器；名字带"回归"，干的却是分类。</span><span class="pre">16 / 21 · 前置：分类器、TF-IDF</span><span class="chip todo">待生成</span></a></li>
+<li><a class="" href="learning-materials/domain-shift.html">领域偏移<span><em>Domain Shift</em> ·  在 A 领域训好的模型，到了分布不一样的 B 领域就不灵了。</span><span class="pre">17 / 21 · 前置：训练集与测试集、准确率</span><span class="chip">已生成</span></a></li>
+</ul>
+<h3>第 12 次课 · 深度学习与大模型<span class="topic">2 个概念</span><span class="goal">词向量是什么？预训练模型为什么不用从头训练？</span></h3>
+<ul class="mats">
+<li><a class="" href="learning-materials/word-embedding.html">词向量<span><em>Word Embedding</em> ·  把词表示成一串稠密数字，意思相近的词在这套数字里离得近。</span><span class="pre">18 / 21 · 前置：文本向量化</span><span class="chip">已生成</span></a></li>
+<li><a class="pending" href="learning-materials/pretrained-model.html">预训练模型<span><em>Pre-trained Model</em> ·  别人用海量文本先练好的模型，拿来做自己的任务不必从零开始。</span><span class="pre">19 / 21 · 前置：词向量、分类器</span><span class="chip todo">待生成</span></a></li>
+</ul>
+<h3>第 13 次课 · 综合项目与伦理<span class="topic">2 个概念</span><span class="goal">这套东西能用在新闻生产里吗？它会在哪里出错？</span></h3>
+<ul class="mats">
+<li><a class="" href="learning-materials/llm-finetuning.html">大模型与微调<span><em>LLM & Fine-tuning</em> ·  用少量自己的数据，把通用大模型调得更贴合具体任务。</span><span class="pre">20 / 21 · 前置：预训练模型</span><span class="chip">已生成</span></a></li>
+<li><a class="pending" href="learning-materials/algorithmic-bias.html">算法偏见与伦理<span><em>Algorithmic Bias</em> ·  模型学的是数据里的偏见，用它做判断就得对后果负责。</span><span class="pre">21 / 21 · 前置：标注数据与标签、准确率</span><span class="chip todo">待生成</span></a></li>
+</ul>
+</div>
+<div class="card">
+<h2>作业首批资料（同一 Skill 生成）</h2>
+<ul class="mats">
+<li><a href="learning-materials/agent.html">Agent（智能体）<span>自主感知—决策—执行循环的 AI 系统</span></a></li>
+<li><a href="learning-materials/llm-context.html">大模型的上下文 Context<span>模型一次推理可见的文本范围与窗口约束</span></a></li>
+<li><a href="learning-materials/skill.html">Skill（可复用技能）<span>把任务方法固化成可复用、可版本化的技能包</span></a></li>
+<li><a href="learning-materials/concept-relationship.html">三者关系说明<span>Agent / 上下文 / Skill 的角色、流程图与个人理解</span></a></li>
+<li><a href="learning-materials/rag.html">RAG（检索增强生成）<span>用同一 Skill 生成的额外概念演示</span></a></li>
+</ul>
+<p class="note">这批资料由同一个 <code>concept-learner-skill</code> 生成，用来说明 Skill 的可复用性；本页上方 21 个概念是把同一套框架铺满13 次课 AI 阶段的成果。</p>
+</div>
+<footer>目录页由 build_index.py 依据 concepts.json 生成 · 概念资料由 concept-learner-skill 生成</footer>
 </div>
 </body>
 </html>

@@ -27,3 +27,8 @@ Thumbs.db
 # ===== 个人敏感文件 =====
 *.local
 private/
+
+# ===== git-push-repo 技能自检产生的临时仓库（不属于项目内容） =====
+.workbuddy/_gitflow_selftest/
+.workbuddy/_t/
+.workbuddy/_t2/

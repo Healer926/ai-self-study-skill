@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>标注数据与标签 Labeled Data · AI 基础概念</title>
+<style>
+  :root{
+    --bg:#f7f8fa; --card:#ffffff; --ink:#1f2329; --sub:#5c6370;
+    --line:#e6e8eb; --accent:#3b6ef5; --accent-soft:#eaf0ff; --warn:#b8860b;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+        background:var(--bg);color:var(--ink);line-height:1.75;padding:32px 16px}
+  .wrap{max-width:880px;margin:0 auto}
+  header{background:var(--accent);color:#fff;border-radius:14px;padding:28px 28px;margin-bottom:22px}
+  header h1{font-size:26px;margin-bottom:8px}
+  header .def{font-size:15px;opacity:.95}
+  header .path{display:inline-block;margin-top:12px;font-size:12px;background:rgba(255,255,255,.18);
+        border-radius:999px;padding:3px 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;
+        padding:22px 24px;margin-bottom:16px}
+  .card h2{font-size:18px;color:var(--accent);margin-bottom:12px;
+        border-left:4px solid var(--accent);padding-left:10px}
+  .card h3{font-size:15px;margin:16px 0 8px}
+  ul,ol{margin-left:20px}
+  li{margin:6px 0}
+  .tag{display:inline-block;background:var(--accent-soft);color:var(--accent);
+        font-size:12px;padding:2px 10px;border-radius:999px;margin-right:6px}
+  .warn{background:#fff8e6;border:1px solid #f3e2b3;color:#7a5b00;
+        border-radius:10px;padding:12px 14px;font-size:14px}
+  .src a{color:var(--accent);text-decoration:none}
+  .src a:hover{text-decoration:underline}
+  .quiz b{color:var(--warn)}
+  table{border-collapse:collapse;width:100%;margin-top:12px}
+  th,td{border:1px solid var(--line);padding:9px 11px;text-align:left;font-size:14px;vertical-align:top}
+  th{background:var(--accent-soft)}
+  .quiz-opt{display:block;width:100%;text-align:left;margin:8px 0;padding:10px 14px;
+    border:1px solid var(--line);border-radius:10px;background:#fff;cursor:pointer;
+    font-size:14px;color:var(--ink);transition:.15s}
+  .quiz-opt:hover{border-color:var(--accent)}
+  .quiz-opt.correct{border-color:#2e9e5b;background:#eafaf0;color:#1c7a43}
+  .quiz-opt.wrong{border-color:#d9534f;background:#fdecea;color:#a9322b}
+  .feedback{margin-top:8px;font-size:14px;padding:10px 12px;border-radius:10px;display:none}
+  .feedback.show{display:block}
+  .feedback.ok{background:#eafaf0;border:1px solid #bfe9cd;color:#1c7a43}
+  .feedback.no{background:#fdecea;border:1px solid #f3c6c2;color:#a9322b}
+  .score{margin-top:14px;font-weight:600;color:var(--accent)}
+  details{margin:8px 0;font-size:14px}
+  summary{cursor:pointer;color:var(--accent);font-weight:600}
+  details .ans{background:#f7f8fa;border-left:3px solid var(--line);
+        padding:10px 12px;margin-top:8px;border-radius:0 8px 8px 0}
+  .navrow{margin:8px 0;font-size:14px;line-height:2}
+  .navrow a{color:var(--accent);text-decoration:none;margin-right:10px}
+  .navrow a:hover{text-decoration:underline}
+  .navrow .tag{background:#f0f2f5;color:var(--sub)}
+  footer{text-align:center;color:var(--sub);font-size:13px;margin-top:18px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <h1>标注数据与标签 Labeled Data</h1>
+    <p class="def">每条数据都配一个"正确答案"，这是监督学习唯一的口粮。</p>
+    <span class="path">第 7 次课 · 概念 2 / 21 · 前置：机器学习</span>
+  </header>
+
+  <div class="card">
+    <h2>① 学习目标</h2>
+    <ol>
+      <li>能说清「标注数据」由哪两部分拼成，并在一张数据表里指出哪一列是标签、哪几列是特征。</li>
+      <li>能用自己的话说出：为什么标签不等于「客观正确答案」，以及标注者口径不统一会带来什么后果。</li>
+      <li>拿到一批新数据时，能判断它是「能直接用于监督学习」还是「还缺一道人工标注」。 </li>
+      <li>能复述本课程语料的三个关键事实：7765 条有效样本、正面 5322 条占 68.54%、按标签排序。</li>
+    </ol>
+  </div>
+
+  <div class="card">
+    <h2>② 核心问题</h2>
+    <ol>
+      <li>「label=1 是正面」这句话，究竟是谁定的？这个判断有客观标准吗？</li>
+      <li>同一批数据，换一个人来标，模型会不一样吗？标注的口径为什么会变成模型的一部分？</li>
+      <li>为什么说标注数据是监督学习「唯一的口粮」？缺了它、或者只有一半，会发生什么？</li>
+      <li>一份 7765 条的语料，正面 5322 条、负面 2443 条，这个比例本身传达了什么信息？</li>
+      <li>标注数据贵在哪里？现实里最常见的省事做法有哪些，各自埋了什么雷？</li>
+    </ol>
+  </div>
+
+  <div class="card">
+    <h2>③ 个人化概念解释</h2>
+
+    <p>我在校报做编辑时干过一件很机械的活：把往期稿子按栏目分成「要闻」「校园」「评论」几堆，然后在文件名前面加个前缀。这个前缀就是标签，我这个人是标注员。</p>
+
+    <p>「标注数据」说白了就是：<b>一批原始素材 + 每个素材旁边那个人工写下的答案</b>。素材可以是文字、图片、音频；答案可以是一个类别（正面 / 负面）、一个数字（房价）、或者一串位置框。两者合在一起，才叫标注数据。</p>
+
+    <p>我们课程用的 <code>ChnSentiCorp_htl_all.csv</code> 就是最标准的形态：7766 个数据行，去掉表头后的空行与异常行，剩 <b>7765 条有效样本</b>。每条样本前面是一段酒店评论文字，最后跟着一个 <code>label</code>：<b>1 表示正面，0 表示负面</b>。数出来是 <b>5322 条正面、2443 条负面</b>，正面占 <b>68.54%</b>。</p>
+
+    <p>我最初以为 label 是「这条评论客观上到底是好是坏」。写到这一页才想明白，<b>label 其实是某个人的一次判断被固定下来的结果</b>。它可能是原本的订房平台上住客自己打的星级，也可能是数据集作者批量整理的。谁在什么规则下标的，文件里一个字都没写。</p>
+
+    <p>这个认识很重要，因为它直接解释了后面会发生的事：<b>数据里标成什么样，模型就学成什么样。</b>模型没有第二条获取信息的渠道，它看到的就是这批标签。你标得含糊，它学到的规律就含糊；你标的时候偏心了，它就学会偏心。所以第 13 次课讲的算法偏见，根其实埋在第 7 次课这一列 label 里。</p>
+
+    <div class="warn">
+      <b>最容易误解的一点：</b>标签不是「标准答案」这个词的严格意义。老师判卷时答案由教材给定，而这里的标签由标注者给定，两者都是人定的，但后者的口径往往没有被写下来。一批语料里如果「设施旧但服务好、打了 3 星」的评论一半被标成正面、一半被标成负面，模型收到的就是互相矛盾的信号，它只能学出个模棱两可的中间状态。
+    </div>
+
+    <p>我的总结是：<b>标注数据 = 原始样本 + 人工判断固化成的标签。</b>它买来的是「有目标可对齐」这件事，代价是要么花人力去标，要么接受现成标签里那些别人没告诉你的口径问题。</p>
+
+    <p style="margin-top:14px;font-size:14px;color:var(--sub)">
+      对应 13 次课学习地图：第 6 次课读进来的 7765 条酒店评论就是标注数据，label=1 正面、label=0 负面。「谁标的、标得准不准」这个问题会一直跟到第 13 次课。
+    </p>
+  </div>
+
+  <div class="card">
+    <h2>④ 核心机制 / 组成结构</h2>
+
+    <h3>一张标注数据表长什么样</h3>
+    <p>标注数据在代码里通常就是一张表（pandas 的 DataFrame，或者一个列表套列表）。规矩是固定的：<b>一行 = 一个样本，几列 = 几路特征，另外单独一列 = 标签</b>。</p>
+    <table>
+      <tr><th>位置</th><th>角色</th><th>在本课程语料里</th></tr>
+      <tr><td>第 1 列</td><td>原始素材（先当字符串放着）</td><td>一整段中文酒店评论</td></tr>
+      <tr><td>中间若干列</td><td><b>特征</b>：从素材里量化出来的线索</td><td>第 7 次课还是 0 列，第 8 次课才造出来（字数、词频……）</td></tr>
+      <tr><td>最后一列</td><td><b>标签</b>：模型要学着预测的那个东西</td><td><code>label</code>，取值 1 或 0</td></tr>
+      <tr><td>元数据</td><td>不属于特征也不属于标签的附带信息</td><td>CSV 表头占掉的那一行</td></tr>
+    </table>
+
+    <h3>标签的几种常见形态</h3>
+    <table>
+      <tr><th>形态</th><th>取值例子</th><th>对应任务</th></tr>
+      <tr><td>二分类标签</td><td>1 / 0，正面 / 负面</td><td>本课程的情感分析</td></tr>
+      <tr><td>多分类标签</td><td>要闻 / 校园 / 评论 / 体育</td><td>新闻自动分栏</td></tr>
+      <tr><td>连续数值标签</td><td>房价 320 万、评分 4.2</td><td>回归任务</td></tr>
+      <tr><td>结构化标签</td><td>一串框或一段边界</td><td>图像识别、分词</td></tr>
+    </table>
+    <p>标签是哪种形态，直接决定了第 9 次课该选什么算法。本课程全程只跟二分类打交道。</p>
+
+    <h3>标注数据从哪来</h3>
+    <ol>
+      <li><b>公开数据集</b>：别人标好了直接下载。本课程这份 7765 条语料就属于这一类，也是最省事的路径。</li>
+      <li><b>现成行为的副产品</b>：星级评分、点赞、投诉分类，这些本来就在业务里产生，顺手就能当标签。代价是它们的口径由业务规则决定，不一定等于你想研究的概念。</li>
+      <li><b>自己或同伴人工标注</b>：最可控，也最贵。凡是做自己领域的项目，最后几乎都要走这一步。</li>
+      <li><b>规则或模型自动标注（弱标注）</b>：用一套简单规则先刷一遍，成本极低，但错误会被原样放大给后面的模型——这也是第 13 次课会再提的一个坑。</li>
+    </ol>
+
+    <h3>读入这批数据时踩过的两个坑</h3>
+    <table>
+      <tr><th>做法</th><th>后果</th><th>为什么</th></tr>
+      <tr><td><code>line.split(",")</code></td><td>静默损坏 <b>2000 行（25.8%）</b></td><td>评论正文里本身就有英文逗号，按逗号切会把它劈成好几段，字段数对不上</td></tr>
+      <tr><td><code>line.split(",", 1)</code></td><td>损坏 <b>0 行</b></td><td>只切第一个逗号，左边是标签、右边整段留给正文，正文里的逗号得以保留</td></tr>
+    </table>
+    <p>注意「静默」两个字：程序不报错，只是悄悄把四分之一的样本弄坏了。数据这一环最危险的从来不是报错，而是不报错。</p>
+
+    <h3>两个必须提前知道的性质</h3>
+    <ul>
+      <li><b>类别不均衡</b>：正面 5322 条、负面 2443 条，比例约 68.54% 比 31.46%。这就是为什么「闭眼全猜正面」也能拿到 <b>68.38%</b> 的准确率，基线这么高纯粹是数据分布造成的（第 9 次课）。</li>
+      <li><b>样本按标签排好了序</b>：这份语料前 <b>5000 条几乎全是正面</b>。如果老老实实按顺序切 8 : 2，训练集几乎全正面、测试集几乎全负面，评估结果会荒谬得离谱。这也说明「划分前先打乱」不是可选项（第 9 次课，按 8 : 2 划分、随机种子 42，测试集 1553 条）。</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>⑤ 具体应用场景</h2>
+
+    <p>场景：校报编辑部每天收到几百条读者留言，需要一个工具自动把「支持 / 反对」分堆，优先把反对意见推给编辑。全过程走一遍：</p>
+
+    <table>
+      <tr><th>阶段</th><th>具体动作</th><th>本例的数据</th></tr>
+      <tr><td>输入</td><td>一批留档的中文评论，每条附带一个已判好的态度标签</td><td>7766 个数据行，清洗后 7765 条有效样本；标签 1 共 5322 条、标签 0 共 2443 条</td></tr>
+      <tr><td>处理</td><td>一行行读文件 → 用 <code>split(",", 1)</code> 拆出标签与正文 → 去掉无效行 → 后续再造特征、训模型</td><td>若改用 <code>split(",")</code>，会静默损坏 2000 行，损坏率 25.8%</td></tr>
+      <tr><td>输出</td><td>一个带标签、可被监督学习直接使用的数据集</td><td>正面样本占 68.54%，负面样本占 31.46%</td></tr>
+    </table>
+
+    <h3>标注决定结果的一个具体例子</h3>
+    <p>假设有一条评论写着「位置偏得离谱，但前台小姑娘态度特别好，帮我叫了车」。这条该标 1 还是 0？</p>
+    <ul>
+      <li>如果标注口径是「整体情绪为正就算正面」，它大概率被标成 1。</li>
+      <li>如果口径是「有明确抱怨就算负面」，它会被标成 0。</li>
+    </ul>
+    <p>两种口径都讲得通，但训练出来的模型会完全不一样：前者会把「态度好」当成强正面信号，后者会把「位置偏」当成强负面信号。而<b>这个差异不会写在数据文件里</b>，它只存在于标注那一刻的人脑子里。这就是我在这一页最想记住的事——<b>所谓「数据驱动」，驱动它的那股劲儿是人工标注给的。</b></p>
+
+    <h3>如果要自己标，我会怎么做</h3>
+    <ol>
+      <li>先写一份标注手册：只写两三条最核心的判定规则，把上面那种「一半好一半坏」的情形明确表态。</li>
+      <li>抽 100 条试标一遍，数一数有争议的有几条。争议率超过一成，说明规则还没写清，先改规则再往下标。</li>
+      <li>正式标注时留一小批重复样本，用来自查前后是否标得一致。</li>
+      <li>标完把数据和手册一起存档。一个月后回头看，手册比数据更救命。</li>
+    </ol>
+  </div>
+
+  <div class="card">
+    <h2>⑥ 概念辨析、使用边界与易混淆知识点</h2>
+
+    <h3>标签 vs 特征 vs 原始素材</h3>
+    <table>
+      <tr><th>东西</th><th>是什么</th><th>在本语料里</th><th>谁来提供</th></tr>
+      <tr><td>原始素材</td><td>还没被处理过的内容本身</td><td>一段评论文字</td><td>业务/用户产生</td></tr>
+      <tr><td>特征</td><td>从素材里量化出来、喂给模型的那几路线索</td><td>字数、词频……（第 8 次课才造）</td><td>由人设计或算法提取</td></tr>
+      <tr><td>标签</td><td>模型要学着预测的那个答案</td><td><code>label</code> 的 1 / 0</td><td>必须由人给出</td></tr>
+    </table>
+    <p>一句话区分：<b>特征是模型看到的，标签是模型要猜的。</b>把这两者搞反，是整个流程里最常见的致命错误——让模型拿标签当输入，它当然次次满分，但你永远不知道它有没有真本事。</p>
+
+    <h3>易混淆辨析表</h3>
+    <table>
+      <tr><th>易混淆对象</th><th>关键区别</th><th>一句话区分</th></tr>
+      <tr><td>标注数据 vs 训练数据</td><td>标注数据是全集；训练数据是其中被划出来给模型看的那部分</td><td>买回来的整袋米是标注数据，下锅的那部分是训练数据</td></tr>
+      <tr><td>标注数据 vs 无监督数据</td><td>有没有 label 这一列</td><td>有答案的是考题，没答案的只能自己找结构</td></tr>
+      <tr><td>标签 vs 真相</td><td>标签是一次人工判断的固化，真相未必有人知道</td><td>标签是「被记下来的说法」，不是「客观事实」</td></tr>
+      <tr><td>人工标注 vs 自动标注</td><td>人工贵但口径可控；自动便宜但错误会被继承</td><td>一个花时间，一个花精度</td></tr>
+      <tr><td>样本数量 vs 样本质量</td><td>数量再多，口径混乱也不顶用</td><td>一万条标准不一的标签，不如两千条标准一致的</td></tr>
+    </table>
+
+    <h3>使用边界——标到什么程度就不值得再标了</h3>
+    <ul>
+      <li><b>标注成本有天花板</b>：标注是按条计人工的，语料从一万条涨到十万条，成本线性上涨，收益却越来越小。现实里常见的做法是先用几百条高质量样本跑通流程，再决定要不要扩。</li>
+      <li><b>标签噪声无法完全消除</b>：只要是人标的，就会有点错、有走神、有理解偏差。模型对少量噪声有容忍度，但如果错标注比例很高，它会认真地把错误规律学走。</li>
+      <li><b>口径不一致比标错更伤</b>：偶尔标错是随机噪声，两个人用两套标准标同一批数据，则会制造出模型无法调和的系统性矛盾。</li>
+      <li><b>类别不均衡会带偏一切</b>：本语料正面 68.54%，模型只要往「正面」那边靠就能拿到不低的分数。评估阶段必须先摆出基线（68.38%），否则会被虚高的准确率骗过去。</li>
+      <li><b>排序等隐藏结构要自己查</b>：这份语料前 5000 条几乎全是正面，这类结构不会写在说明里，只能靠自己抽样看。</li>
+      <li><b>涉及个人信息的标注有合规风险</b>：评论里可能带手机号、住址、病情描述。拿来做研究之前先脱敏，这是新闻从业者尤其要守住的一条线。</li>
+      <li><b>标签会过期</b>：标准随时间和语境变化，三年前标成「无问题」的说法，现在可能已经有冒犯性。语料不是标完就一劳永逸的资产。</li>
+    </ul>
+
+    <p><b>一句话小结：</b>标注数据是监督学习的地基，它有质量、有口径、有成本、有偏见；把标签当成天经地义的正确答案，是新手最容易犯、后果也最深远的一个误判。</p>
+  </div>
+
+  <div class="card">
+    <h2>⑦ 自测问题</h2>
+
+    <details>
+      <summary>1. 为什么说标签不等于「客观正确答案」？请用本课程语料里的情形举例说明。</summary>
+      <div class="ans">
+        因为标签是<b>某个人在某个口径下做出的判断被固定下来的结果</b>，而不是一个可以被验证的事实。课程语料里 7765 条样本的正负之分，是原数据集作者（或原平台的星级评分）给出的，文件里没有留下判定规则。<br>
+        典型情形：一条评论写「位置偏得离谱，但前台态度特别好」。按「整体情绪为正即正面」的口径它该是 1，按「有明确抱怨即负面」的口径它该是 0，两种口径都说得通。这类样本在正式语料里大量存在，标签只记录了一种选择。<br>
+        所以要记住的是：标签的可信度取决于标注口径是否清晰、是否被公开。<b>把标签当前提，而不是当真理。</b>
+      </div>
+    </details>
+
+    <details>
+      <summary>2. 这份语料正面 5322 条、负面 2443 条（正面 68.54%），这种不均衡会带来哪两个后果？</summary>
+      <div class="ans">
+        后果一：<b>基线被抬高，准确率会骗人。</b>一个什么都不学、无脑全猜「正面」的做法就能拿到 68.38% 的准确率。模型报出 76.75%，看着不错，实际上只比什么都不做多赚约 8 个百分点。如果不先算基线，你根本没法判断成绩好坏（第 9、10 次课）。<br>
+        后果二：<b>模型会倾向于往多数类靠。</b>因为猜「正面」的期望收益更高，模型在学不准的时候会本能地倒向正面，导致负面评论被大量漏判——而在这个任务里，负面恰恰是编辑最需要第一时间看到的。这时候光看准确率不够，得看第 10 次课的精确率与召回率。<br>
+        补充：不均衡本身不一定要消灭它。如果真实世界就是这个分布，保留它反而更接近实际；要解决的是「评估指标选错了」这个问题。
+      </div>
+    </details>
+
+    <details>
+      <summary>3. 这份语料的前 5000 条几乎全是正面标签。这件事为什么值得警惕？</summary>
+      <div class="ans">
+        因为数据里存在<b>没有被说明的隐藏结构</b>。如果按最朴素的「前 80% 训练、后 20% 测试」切分，训练集会几乎全是正面、测试集几乎全是负面，评估出来的数字完全没有意义——模型在训练时压根没见过负面样本，在测试时却要全判负面。<br>
+        正确做法是划分前先打乱（第 9 次课：按 8 : 2 划分、随机种子 42，测试集 1553 条）。<br>
+        更普适的教训是：<b>拿到任何一批数据，都应该先做几件最基本的体检</b>——看样本量、看标签分布、看有没有排序、看有没有重复。这些检查用几条命令就能做完，但省下它们可能让你在错误结论上多走一整天。
+      </div>
+    </details>
+
+    <details>
+      <summary>4. 如果标注预算只够标 500 条，你会怎么分配？</summary>
+      <div class="ans">
+        我的做法是分三段花：<br>
+        第一段，<b>先花时间写标注手册而不是急着标</b>。把最容易产生歧义的两三类情形（比如「一半好一半坏」）明确表态，这一步不花标注量，却能决定后面 500 条的一致性。<br>
+        第二段，<b>抽 100 条试标并统计争议率</b>。如果争议比例超过一成，说明规则没写清，回去改手册，而不是硬着头皮往下标。<br>
+        第三段，<b>正式标剩下的部分，并在其中混入少量重复样本</b>，用来自查前后一致性。<br>
+        另外，500 条要尽量避免全从同一个来源取，否则标出来的分布会过窄，后面上真实数据时立刻失能（第 11 次课的领域偏移）。<b>500 条能训出一个可用的小模型，但前提是这 500 条的标注口径是统一的。</b>
+      </div>
+    </details>
+  </div>
+
+  <div class="card">
+    <h2>⑧ 自测选择题（互动）</h2>
+
+    <div class="quiz q" data-answer="c"
+         data-explain="特征与标签是两个不同角色：特征是给模型看的输入线索，标签是模型要学着预测的答案。把标签混进特征会让模型直接看到答案，评估结果虚高却没有意义。">
+      <p><b>1. 在一张标注数据表里，特征与标签的关系是？</b></p>
+      <button class="quiz-opt" data-opt="a">A. 两者是同一列，只是叫法不同</button>
+      <button class="quiz-opt" data-opt="b">B. 标签是输入，特征是输出</button>
+      <button class="quiz-opt" data-opt="c">C. 特征是模型看到的输入线索，标签是模型要学着预测的答案</button>
+      <button class="quiz-opt" data-opt="d">D. 只要有标签，特征可有可无</button>
+      <div class="feedback"></div>
+    </div>
+
+    <div class="quiz q" data-answer="b"
+         data-explain="评论正文里本身就带英文逗号，split(&quot;,&quot;) 会把这些行切成过多字段，静默损坏 2000 行、占 25.8%。split(&quot;,&quot;, 1) 只切第一个逗号，把标签与整段正文分开，损坏 0 行。">
+      <p><b>2. 读取本课程这份 CSV 时，为什么 <code>split(",", 1)</code> 比 <code>split(",")</code> 靠谱？</b></p>
+      <button class="quiz-opt" data-opt="a">A. 前者速度更快</button>
+      <button class="quiz-opt" data-opt="b">B. 正文里含英文逗号，只切第一个逗号能保住整段正文；后者会静默损坏 2000 行、约 25.8%</button>
+      <button class="quiz-opt" data-opt="c">C. 前者能自动把中文转成数字</button>
+      <button class="quiz-opt" data-opt="d">D. 两者完全等价，只是写法风格不同</button>
+      <div class="feedback"></div>
+    </div>
+
+    <div class="quiz q" data-answer="d"
+         data-explain="标签是人工判断的固化，会带口径差异、会标错、会随语境过期。它不等于客观事实，模型把它当目标学，也就把其中的偏差一起学了进去。">
+      <p><b>3. 关于本课程 7765 条语料的标签，下面哪句是对的？</b></p>
+      <button class="quiz-opt" data-opt="a">A. 标签是程序自动算出来的客观结论</button>
+      <button class="quiz-opt" data-opt="b">B. 标签一定准确，可以放心当成标准答案</button>
+      <button class="quiz-opt" data-opt="c">C. 标签只影响训练速度，不影响结果</button>
+      <button class="quiz-opt" data-opt="d">D. 标签是人工判断的固化结果，口径问题会被模型一起学走</button>
+      <div class="feedback"></div>
+    </div>
+
+    <div class="quiz q" data-answer="a"
+         data-explain="正面样本占 68.54%，数据分布本身就偏。模型只要倾向预测正面就能拿到不低的分数，所以必须先算出「全猜正面」的基线 68.38%，再判断模型成绩到底有没有含金量。">
+      <p><b>4. 面对正面 5322 条、负面 2443 条的语料，评估模型时第一件该做的事是？</b></p>
+      <button class="quiz-opt" data-opt="a">A. 先算出「全部猜正面」的基线，作为及格线</button>
+      <button class="quiz-opt" data-opt="b">B. 直接把负面样本删掉，让两类一样多</button>
+      <button class="quiz-opt" data-opt="c">C. 相信准确率，越高说明模型越好</button>
+      <button class="quiz-opt" data-opt="d">D. 把训练轮数加大，让准确率再涨一点</button>
+      <div class="feedback"></div>
+    </div>
+
+    <div class="score" id="score">已答对 0 / 4 题</div>
+  </div>
+
+  <div class="card src">
+    <h2>⑨ 参考来源（已核实可达）</h2>
+    <ul>
+      <li><a href="https://scikit-learn.org/stable/datasets/real_world.html" target="_blank" rel="noopener">scikit-learn 官方：真实世界数据集</a> —— 列出官方收录的真实数据集及其字段构成，可以看出「带标签的数据」在标准工具里究竟长成什么样子，与本页 ④ 的表结构对照着看最清楚。</li>
+      <li><a href="https://scikit-learn.org/stable/auto_examples/text/plot_document_classification_20newsgroups.html" target="_blank" rel="noopener">scikit-learn 官方示例：20 类新闻组文本分类</a> —— 一个「原始文本 + 类别标签」的真实语料从读入到评估的完整可运行示例，可以看到带标签文本语料的标准用法，也是本页 ⑤ 场景的放大版。</li>
+      <li><a href="https://www.kaggle.com/" target="_blank" rel="noopener">Kaggle 数据集平台</a> —— 公开数据集集散地，能看到大量带标签的真实语料以及它们的标注说明，用来回答本页核心问题「标注数据从哪来」。</li>
+    </ul>
+  </div>
+
+  <!--CONCEPT-NAV-START-->
+  <div class="card nav">
+    <h2>概念网络导航</h2>
+    <div class="navrow"><span class="tag">前置</span> <a href="machine-learning.html">机器学习</a></div>
+    <div class="navrow"><span class="tag">相关</span> <a href="supervised-learning.html">监督学习</a><a href="feature.html">特征</a><a href="algorithmic-bias.html">算法偏见与伦理</a></div>
+    <div class="navrow"><span class="tag">顺序</span> <a href="machine-learning.html">← 上一概念：机器学习</a>　<a href="feature.html">下一概念：特征 →</a></div>
+    <div class="navrow"><span class="tag">课次</span> 第 7 次课 · AI 与机器学习是什么　<span class="tag"><a href="../index.html">返回概念目录</a></span></div>
+  </div>
+  <!--CONCEPT-NAV-END-->
+
+  <footer>由 concept-learner-skill 生成 · 已人工核查来源与表述</footer>
+</div>
+
+<script>
+document.querySelectorAll('.q').forEach(function(q){
+  var answer=q.dataset.answer;
+  var fb=q.querySelector('.feedback');
+  q.querySelectorAll('.quiz-opt').forEach(function(btn){
+    btn.addEventListener('click',function(){
+      q.querySelectorAll('.quiz-opt').forEach(function(b){b.classList.remove('correct','wrong');});
+      var pick=btn.dataset.opt;
+      if(pick===answer){
+        btn.classList.add('correct');
+        q.classList.add('answered-correct');
+        fb.className='feedback show ok';
+      }else{
+        btn.classList.add('wrong');
+        var right=q.querySelector('.quiz-opt[data-opt="'+answer+'"]');
+        if(right) right.classList.add('correct');
+        q.classList.remove('answered-correct');
+        fb.className='feedback show no';
+      }
+      fb.innerHTML='<b>'+(pick===answer?'✓ 回答正确。':'✗ 回答错误。')+'</b> '+q.dataset.explain;
+      updateScore();
+    });
+  });
+});
+function updateScore(){
+  var total=document.querySelectorAll('.q').length;
+  var ok=document.querySelectorAll('.q.answered-correct').length;
+  document.getElementById('score').textContent='已答对 '+ok+' / '+total+' 题'+(ok===total?' —— 全部正确，掌握良好！':'');
+}
+</script>
+</body>
+</html>
