@@ -1,0 +1,37 @@
+# ===== 依赖与构建产物 =====
+node_modules/
+dist/
+build/
+*.tsbuildinfo
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+
+# ===== 环境变量与密钥（切勿提交） =====
+.env
+.env.*
+*.key
+*.pem
+*.p12
+secrets.json
+credentials.json
+
+# ===== 日志与缓存 =====
+*.log
+.cache/
+.tmp/
+
+# ===== 系统 / 编辑器 =====
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# ===== 个人敏感文件 =====
+*.local
+private/
+
+# ===== git-push-repo 技能自检产生的临时仓库（不属于项目内容） =====
+.workbuddy/_gitflow_selftest/
+.workbuddy/_t/
+.workbuddy/_t2/

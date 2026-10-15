@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>中文分词 Chinese Word Segmentation · AI 基础概念</title>
+<style>
+  :root{
+    --bg:#f7f8fa; --card:#ffffff; --ink:#1f2329; --sub:#5c6370;
+    --line:#e6e8eb; --accent:#3b6ef5; --accent-soft:#eaf0ff; --warn:#b8860b;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+        background:var(--bg);color:var(--ink);line-height:1.75;padding:32px 16px}
+  .wrap{max-width:880px;margin:0 auto}
+  header{background:var(--accent);color:#fff;border-radius:14px;padding:28px 28px;margin-bottom:22px}
+  header h1{font-size:26px;margin-bottom:8px}
+  header .def{font-size:15px;opacity:.95}
+  header .path{display:inline-block;margin-top:12px;font-size:12px;background:rgba(255,255,255,.18);
+        border-radius:999px;padding:3px 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;
+        padding:22px 24px;margin-bottom:16px}
+  .card h2{font-size:18px;color:var(--accent);margin-bottom:12px;
+        border-left:4px solid var(--accent);padding-left:10px}
+  .card h3{font-size:15px;margin:16px 0 8px}
+  ul,ol{margin-left:20px}
+  li{margin:6px 0}
+  .tag{display:inline-block;background:var(--accent-soft);color:var(--accent);
+        font-size:12px;padding:2px 10px;border-radius:999px;margin-right:6px}
+  .warn{background:#fff8e6;border:1px solid #f3e2b3;color:#7a5b00;
+        border-radius:10px;padding:12px 14px;font-size:14px}
+  .src a{color:var(--accent);text-decoration:none}
+  .src a:hover{text-decoration:underline}
+  .quiz b{color:var(--warn)}
+  table{border-collapse:collapse;width:100%;margin-top:12px}
+  th,td{border:1px solid var(--line);padding:9px 11px;text-align:left;font-size:14px;vertical-align:top}
+  th{background:var(--accent-soft)}
+  .quiz-opt{display:block;width:100%;text-align:left;margin:8px 0;padding:10px 14px;
+    border:1px solid var(--line);border-radius:10px;background:#fff;cursor:pointer;
+    font-size:14px;color:var(--ink);transition:.15s}
+  .quiz-opt:hover{border-color:var(--accent)}
+  .quiz-opt.correct{border-color:#2e9e5b;background:#eafaf0;color:#1c7a43}
+  .quiz-opt.wrong{border-color:#d9534f;background:#fdecea;color:#a9322b}
+  .feedback{margin-top:8px;font-size:14px;padding:10px 12px;border-radius:10px;display:none}
+  .feedback.show{display:block}
+  .feedback.ok{background:#eafaf0;border:1px solid #bfe9cd;color:#1c7a43}
+  .feedback.no{background:#fdecea;border:1px solid #f3c6c2;color:#a9322b}
+  .score{margin-top:14px;font-weight:600;color:var(--accent)}
+  details{margin:8px 0;font-size:14px}
+  summary{cursor:pointer;color:var(--accent);font-weight:600}
+  details .ans{background:#f7f8fa;border-left:3px solid var(--line);
+        padding:10px 12px;margin-top:8px;border-radius:0 8px 8px 0}
+  .navrow{margin:8px 0;font-size:14px;line-height:2}
+  .navrow a{color:var(--accent);text-decoration:none;margin-right:10px}
+  .navrow a:hover{text-decoration:underline}
+  .navrow .tag{background:#f0f2f5;color:var(--sub)}
+  footer{text-align:center;color:var(--sub);font-size:13px;margin-top:18px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <h1>中文分词 Chinese Word Segmentation</h1>
+    <p class="def">中文词与词之间没有空格，得先定下「一个词从哪切到哪」。</p>
+    <span class="path">第 8 次课 · 概念 6 / 21 · 文本变数字 · 第一步</span>
+  </header>
+
+  <div class="card">
+    <h2>① 学习目标</h2>
+    <ol>
+      <li>能说清中文分词为什么是「绕不过去的前置步骤」，并能指出它和英文处理在起点上的差别。</li>
+      <li>能用 jieba 把一句中文切成词，并说出精确模式、全模式、搜索引擎模式三者的取舍。</li>
+      <li>能举出至少两个「怎么切都不算错」的例子，理解分词结果不是唯一的客观事实，而是会影响后续特征的一种约定。</li>
+    </ol>
+  </div>
+
+  <div class="card">
+    <h2>② 核心问题</h2>
+    <ol>
+      <li>一句话连成一串没有空格，机器凭什么认定「酒店」是一个词，而「酒」和「店」不是？</li>
+      <li>第 5 次课清洗完评论以后，<code>split()</code> 切出来的是整句话，问题究竟出在哪一步？</li>
+      <li>「南京市长江大桥」有不止一种切法，哪一种才对？如果连人都有分歧，机器怎么定？</li>
+      <li>如果分词这一步就切错了，后面第 8 次课的词袋、TF-IDF，以及第 9 次课的分类器会怎样？</li>
+    </ol>
+  </div>
+
+  <div class="card">
+    <h2>③ 个人化概念解释</h2>
+
+    <p>我对这个词的理解，是从一次「切不动」的失败开始的。第 5 次课我写了一段清洗代码，用五个 <code>replace</code> 把标点一个个换掉，再用循环改写了几遍，最后对着屏幕上的 <code>split()</code> 发愣：它切出来的是整条评论，一个词都没有。当时我以为是自己写错了，现在回头看，那句话本身没有语法问题——<b>中文里词和词之间本来就没有空格</b>，<code>split()</code> 默认按空格切，它当然切不动。它没有坏，只是我拿错了刀。</p>
+
+    <p>我找到一个自己觉得挺准的类比：<b>英文文本像是切好的面包片，中文文本像是一整块还没切开的面团。</b>英文里空格已经把每一片分好了，机器只要按空格掰开就能得到 token；中文只给了你一整块面团，你得自己决定从哪儿下刀。分词，就是「决定从哪儿下刀」这件事。</p>
+
+    <p>那机器怎么决定？最朴素的直觉是<b>查词典</b>。想象你读一段没有标点的古文，手里只有一本词典：从第一个字开始往后看，能凑成词典里最长的词就先切出来，然后接着往后再看——这就是所谓「最大匹配」。这个思路非常像人，也解释了一个现象：分词工具遇到词典里没有的词会卡壳。</p>
+
+    <p>但词典只能解决一半问题。经典例子是「南京市长江大桥」，它至少有两种读法：</p>
+    <ul>
+      <li><b>南京市 / 长江大桥</b> —— 一座桥。</li>
+      <li><b>南京 / 市长 / 江大桥</b> —— 一位姓江的市长。</li>
+    </ul>
+    <p>两种切法在语法上都成立，靠词典分不出高下，只能靠上下文和常识。人一听就知道是第一种，因为「长江大桥」这个词太常见了；而这个「太常见」正好就是统计：jieba 这类工具会把「哪种切法整体上更常见」算成一个概率，然后选概率最大的那条路径。所以我的理解是：<b>分词 = 词典给出候选，统计给出裁判。</b></p>
+
+    <p>这里必须记一个反直觉的结论：<b>分词不存在唯一正确答案。</b>「一个词是什么」本来就是人为约定的边界，不同标注规范会有不同切法，「北京大学」算一个词还是「北京」「大学」两个词，取决于你要做什么任务。这意味着分词不是一个可以「算对」的步骤，而是一个<b>需要选择</b>的步骤，而你的选择会一路传到最后的分类结果上。</p>
+
+    <div class="warn">
+      <b>最容易误解的一点：</b>分词不是「机器读懂了中文」。它做的是在缺乏空格的情况下，按词典和统计把字符串切开。切错一个词，比如把「不干净」切成「不」「干净」，那这条评论在词袋里就会带上一个「干净」的信号——<b>后面的模型再强也救不回来。</b>所以我现在的习惯是：模型效果不对时，先回头看一眼分词结果长什么样。
+    </div>
+
+    <p style="margin-top:14px;font-size:14px;color:var(--sub)">
+      对应 13 次课学习地图：第 5 次课用 <code>split()</code> 切不出词（清洗后中文没有空格），第 8 次课换成 jieba，那次遇到的「切不动」就是这一课要解决的。这一课排在第 8 次课「文本怎么变成数字」的第一位：先分词，才谈得上词袋与 TF-IDF。
+    </p>
+  </div>
+
+  <div class="card">
+    <h2>④ 核心机制 / 组成结构</h2>
+
+    <h3>三条主流思路</h3>
+    <table>
+      <tr><th>思路</th><th>怎么切</th><th>优点</th><th>短板</th></tr>
+      <tr><td>基于词典</td><td>拿词典做最长匹配，如最大正向/逆向匹配</td><td>快、结果可解释，词典里有的词一定切得对</td><td>遇到词典外的词就没辙；歧义句只能靠规则硬定</td></tr>
+      <tr><td>基于统计</td><td>把分词当成「给每个字打标签」的序列标注问题，用 HMM / CRF 学边界</td><td>能处理未登录词，靠上下文判断</td><td>需要标注语料训练，领域换了效果会掉</td></tr>
+      <tr><td>基于深度学习</td><td>用 BiLSTM-CRF、BERT 这类模型直接预测每条边界</td><td>在通用评测上准确率最高</td><td>要算力、要模型文件，小任务上性价比不高</td></tr>
+    </table>
+
+    <h3>jieba 大致在做什么</h3>
+    <ol>
+      <li><b>建词图</b>——先把句子里所有「在词典中能找到的词」都列出来，组成一张有向无环图（每个字是节点，可能的词是一条边）。</li>
+      <li><b>选路径</b>——用动态规划在这张图里找一条总概率最大的路径，概率来自词频统计。这一步就是上面说的「统计当裁判」。</li>
+      <li><b>补未登录词</b>——对词典里完全没有的片段，用 HMM 按字的状态（词首 / 词中 / 词尾 / 单字）猜出一条边界来。</li>
+    </ol>
+    <p>这三步解释了一个实用结论：<b>你往自定义词典里加词，是能立刻见效的</b>，因为它直接改了第一步的图。</p>
+
+    <h3>三种模式，切法不同</h3>
+    <table>
+      <tr><th>模式</th><th>特点</th><th>「我来到北京清华大学」的结果</th></tr>
+      <tr><td>精确模式（默认）</td><td>最像人读句子的切法，每个字只归一个词</td><td>我 / 来到 / 北京 / 清华大学</td></tr>
+      <tr><td>全模式</td><td>把所有可能成词的片段都吐出来，会有重叠与冗余</td><td>我 / 来到 / 北京 / 清华 / 清华大学 / 华大 / 大学</td></tr>
+      <tr><td>搜索引擎模式</td><td>在精确模式基础上，把长词再切出短词</td><td>我 / 来到 / 北京 / 清华 / 华大 / 大学 / 清华大学</td></tr>
+    </table>
+    <p>我做情感分析时选的是<b>精确模式</b>，因为它最接近「分词」这件事的本意；全模式会往特征里塞进一堆重叠片段，让词表无谓地膨胀。</p>
+
+    <h3>代码层面就两步</h3>
+    <p style="background:#f7f8fa;border-left:3px solid var(--line);padding:10px 12px;border-radius:0 8px 8px 0;font-size:14px">
+      <code>import jieba</code><br>
+      <code>list(jieba.cut("这家酒店房间很干净"))</code><br>
+      → <code>['这家', '酒店', '房间', '很', '干净']</code>
+    </p>
+    <p>注意它的输出是一个个词的列表，<b>不是数字</b>。分词本身不产生任何特征，它只是把「一整块面团」变成「一堆面包片」，之后还要靠词袋（<code>CountVectorizer</code>）把这些词换算成数字向量。这两步经常被混成一件事，其实分得很清楚：<b>分词管切，向量化管换算。</b></p>
+  </div>
+
+  <div class="card">
+    <h2>⑤ 具体应用场景</h2>
+
+    <p>目标：给酒店评论情感分析准备好干净的词序列，让后面的词袋与分类器有东西可数。完整走一遍：</p>
+
+    <table>
+      <tr><th>阶段</th><th>具体动作</th><th>本例的数据</th></tr>
+      <tr><td>输入</td><td>已经清掉标点的中文评论</td><td>7765 条有效样本，正面 5322 条（68.54%）、负面 2443 条</td></tr>
+      <tr><td>处理</td><td>对每条评论调用 jieba 精确模式，得到词序列；必要时加自定义词典</td><td>负面评论平均 164.4 字，正面平均 112.1 字，最短的样本只有 2 个字</td></tr>
+      <tr><td>输出</td><td>每条评论变成一个词列表，交给词袋与 TF-IDF</td><td>下一步接 <code>CountVectorizer</code>，统计成词频向量</td></tr>
+    </table>
+
+    <h3>这个场景里最值得记住的两件事</h3>
+    <p>第一件：<b>短样本是分词的难处所在。</b>语料里最短的评论只有 2 个字，切成词以后可能只剩一到两个词，也就是说这条样本能提供的特征极少。这也解释了为什么模型在短评论上更容易判错——不是模型不行，是输入信息本来就少。</p>
+    <p>第二件：<b>长度差异会顺带影响分词策略。</b>负面评论平均 164.4 字、正面平均 112.1 字，负面文本明显更长，里面出现的词更多样、更可能带出词典里没有的表达（口音化的抱怨、地方说法）。这也是自定义词典在真实项目里几乎必须维护的原因。</p>
+
+    <h3>随时可以做的自检动作</h3>
+    <p>在做第 9 次课的分类器之前，我给自己定了三个检查动作：一是随机抽 5 条评论打印分词结果，看有没有把否定词切开；二是看一眼词表里有没有出现大量无意义的单字；三是数一下有多少词只出现过一次。<b>这三个动作花不了几分钟，但它们能在训练之前就把问题暴露出来。</b></p>
+  </div>
+
+  <div class="card">
+    <h2>⑥ 概念辨析、使用边界与易混淆知识点</h2>
+
+    <h3>分词 vs 相邻的几件事</h3>
+    <table>
+      <tr><th>容易混的对象</th><th>关键区别</th><th>一句话区分</th></tr>
+      <tr><td>分词 vs 按字切分</td><td>分词输出的是词，按字切分输出的是单个汉字</td><td>按字切永远不会有「未登录词」，代价是丢掉了词边界的含义</td></tr>
+      <tr><td>分词 vs 停用词过滤</td><td>分词决定边界，停用词过滤决定「哪些词扔掉」</td><td>一个管切，一个管筛，是两个独立步骤</td></tr>
+      <tr><td>分词 vs 词性标注</td><td>分词只给边界，词性标注还要给「名词 / 动词」这类标签</td><td>先有词，才谈得上词性，顺序不能反</td></tr>
+      <tr><td>分词 vs 文本向量化</td><td>分词的结果还是文字，向量化的结果是数字</td><td>分词是准备工作，向量化才是「变成数字」那一步</td></tr>
+    </table>
+
+    <h3>分词没有唯一答案</h3>
+    <p>这一点最容易被忽略：<b>「这个词该不该算一个词」是约定，不是事实。</b>不同工具、不同标注规范切出来的结果会不一样，甚至在评测里也没有一个人人都服的唯一标准答案。所以看到两个工具给出不同结果时，正确的反应不是「谁错了」，而是「哪一个更适合我手上的任务」。HanLP 与 jieba 的差别，很大一部分就在这里。</p>
+
+    <h3>使用边界——它一定处理不好的情况</h3>
+    <ul>
+      <li><b>网络新词与梗</b>：语料里的新说法在词典中不存在，只能靠未登录词机制去猜，很容易切碎。</li>
+      <li><b>人名、地名、机构名</b>：这类词边界模糊且不断新增，是分词里公认的老大难。</li>
+      <li><b>领域专有说法</b>：酒店场景的「大床房」「前台」「退房」，换个领域（比如医疗、法律）词典立刻不够用。</li>
+      <li><b>错别字与谐音</b>：真实评论里常有打字错误，词典和统计模型都会失手。</li>
+      <li><b>混合文本</b>：中英夹杂、数字与单位混排、表情符号，都会打断原本的切分逻辑。</li>
+      <li><b>否定与反讽</b>：把「不」和后面的词切开是常态，但「不 / 干净」和「不干净」在语义上差别巨大，这个损失要在后续步骤里想办法弥补。</li>
+    </ul>
+
+    <p><b>一句话小结：</b>分词是把中文从「一串字」变成「一堆词」的必要一刀；它不产生特征，但它的取舍会决定后面所有特征的质量下限。</p>
+  </div>
+
+  <div class="card">
+    <h2>⑦ 自测问题</h2>
+
+    <details>
+      <summary>1. 第 5 次课清洗完评论之后，为什么 <code>split()</code> 一个词都切不出来？请说明原因和解决办法。</summary>
+      <div class="ans">
+        原因：<code>split()</code> 不带参数时按<b>空白字符</b>切分，而中文句子在词与词之间本来就不放空格。<b>清洗掉标点以后，整句话是一串连续的汉字，没有任何空白可用，所以它只能返回整段文字本身。</b>这不是代码写错，而是拿错了工具。<br>
+        解决办法：在第 8 次课引入中文分词工具（jieba）来主动划定词边界，把「这家酒店房间很干净」切成「这家 / 酒店 / 房间 / 很 / 干净」这样的词列表。<br>
+        顺带记住一个对照：英文里 <code>split()</code> 是好用的，因为空格已经把词分好了——这也是中英文处理流程最大的差别之一。
+      </div>
+    </details>
+
+    <details>
+      <summary>2. 「南京市长江大桥」为什么会有两种切法？分词工具靠什么选出其中一种？</summary>
+      <div class="ans">
+        两种切法是「南京市 / 长江大桥」和「南京 / 市长 / 江大桥」，它们在语法上都通得过，词典里也都能找到对应的词，所以单靠词典无法判断。<br>
+        分词工具靠的是<b>统计</b>：它把所有可能的切法当成不同的路径，用词频算每条路径的整体概率（或对应的分数），然后选得分最高的那条。因为「长江大桥」这个组合在真实语料里出现的频率远高于「市长 + 江大桥」这种搭配，所以通常会选第一种。<br>
+        这题的落点是：<b>分词是「词典给候选、统计做裁判」的两段式过程</b>。也正因如此，分词结果会依赖训练语料的分布，换一个领域的语料，判断可能就变了。
+      </div>
+    </details>
+
+    <details>
+      <summary>3. 什么时候「按字切分」反而比分词更合适？请说出理由。</summary>
+      <div class="ans">
+        有两种典型情形值得考虑按字切分。<br>
+        <b>一是短文本或口语化文本</b>：本课程语料里最短的评论只有 2 个字，分词后可能只剩一两个词，特征太少；而按字切至少能给出两个特征，信息不至于被切没。<br>
+        <b>二是领域词大量超出词典的文本</b>：新词、梗、专有说法在分词里会被切错，而按字切不存在「未登录词」问题，因为它根本不需要词典。<br>
+        代价也很明确：按字切丢掉了「词」这个层次的信息，「不 / 干净」和「不干净」的差别、以及「长江大桥」作为一个整体的含义都会更模糊，向量维度也会更高更稀疏。<b>所以这不是谁替代谁，而是一个要按数据特点去试的选择。</b>
+      </div>
+    </details>
+
+    <details>
+      <summary>4. 如果分词把「不干净」切成了「不」「干净」，会对酒店评论情感分类造成什么后果？</summary>
+      <div class="ans">
+        后果是这条评论会带上一个<b>正面信号</b>：「干净」是酒店评论里非常强的正面词，模型会据此把这条负面评论往正面推。<br>
+        更麻烦的是这类错误不容易被发现：模型准确率可能只是略微下降，你从总指标上看不出问题，但它恰恰错在了最需要判对的那类样本上（真实的负面抱怨）。所以第 10 次课的混淆矩阵在这里就有用了：看负面类的召回率，比看总准确率更能暴露这类错误。<br>
+        可行的弥补办法：一是维护自定义词典，把「不干净」这类高频否定搭配加进去；二是保留否定词信息（例如不删「不」这类停用词）；三是接受它的存在，在错误分析时把它当成一类固定错误来统计。
+      </div>
+    </details>
+  </div>
+
+  <div class="card">
+    <h2>⑧ 自测选择题（互动）</h2>
+
+    <div class="quiz q" data-answer="c"
+         data-explain="中文词与词之间没有空格，split() 默认按空白切分，因此清洗掉标点后只能得到整句话。分词要解决的就是「主动划定词边界」这件事，而不是换一个更快的切分函数。">
+      <p><b>1. 中文文本必须先分词，最根本的原因是？</b></p>
+      <button class="quiz-opt" data-opt="a">A. 中文字符编码比较复杂</button>
+      <button class="quiz-opt" data-opt="b">B. 中文分词比英文快</button>
+      <button class="quiz-opt" data-opt="c">C. 中文词与词之间没有空格，机器拿不到现成的边界</button>
+      <button class="quiz-opt" data-opt="d">D. 中文词汇量比英文小</button>
+      <div class="feedback"></div>
+    </div>
+
+    <div class="quiz q" data-answer="b"
+         data-explain="jieba 先用词典把可能成词的片段组成词图，再用动态规划找总概率最大的路径（这一步靠词频统计），对词典中完全没有的片段才用 HMM 猜边界。所以它既不是纯词典，也不是纯神经网络。">
+      <p><b>2. 关于 jieba 的工作方式，下面哪句最准确？</b></p>
+      <button class="quiz-opt" data-opt="a">A. 完全靠一本固定词典做最长匹配</button>
+      <button class="quiz-opt" data-opt="b">B. 词典列出候选，再用统计选概率最大的切法，未登录词靠 HMM 补</button>
+      <button class="quiz-opt" data-opt="c">C. 必须用 GPU 训练一个神经网络才能分词</button>
+      <button class="quiz-opt" data-opt="d">D. 它先把句子翻译成英文再按空格切</button>
+      <div class="feedback"></div>
+    </div>
+
+    <div class="quiz q" data-answer="a"
+         data-explain="jieba 默认的精确模式每个字只归一个词，最接近人读句子的方式。全模式会输出重叠的冗余片段，搜索引擎模式会把长词再切出短词，用于情感分析时前者更合适。">
+      <p><b>3. 做酒店评论情感分析时，jieba 的哪种模式最合适？</b></p>
+      <button class="quiz-opt" data-opt="a">A. 精确模式，每个字只归属于一个词</button>
+      <button class="quiz-opt" data-opt="b">B. 全模式，把所有可能成词的片段都输出</button>
+      <button class="quiz-opt" data-opt="c">C. 搜索引擎模式，把所有长词都再切一遍</button>
+      <button class="quiz-opt" data-opt="d">D. 三种模式随便选，结果完全一样</button>
+      <div class="feedback"></div>
+    </div>
+
+    <div class="quiz q" data-answer="d"
+         data-explain="分词本身只产出文字形式的词列表，不产生数字。把词变成数字是下一步（词袋与 TF-IDF）的工作。分词的取舍会影响后续特征质量，但它不是向量化。">
+      <p><b>4. 分词这一步完成之后，手上得到的是什么？</b></p>
+      <button class="quiz-opt" data-opt="a">A. 每条评论对应的一串数字向量</button>
+      <button class="quiz-opt" data-opt="b">B. 每条评论的情感标签</button>
+      <button class="quiz-opt" data-opt="c">C. 一个训练好的分类器</button>
+      <button class="quiz-opt" data-opt="d">D. 每条评论对应的一个词列表，还要再换算成数字</button>
+      <div class="feedback"></div>
+    </div>
+
+    <div class="score" id="score">已答对 0 / 4 题</div>
+  </div>
+
+  <div class="card src">
+    <h2>⑨ 参考来源（已核实可达）</h2>
+    <ul>
+      <li><a href="https://jieba.readthedocs.io/en/latest/" target="_blank" rel="noopener">jieba 官方文档</a> —— 中文分词工具 jieba 的官方说明，含三种分词模式的区别与用法示例，可直接对照本页 ④ 的模式对照表。</li>
+      <li><a href="https://github.com/fxsjy/jieba" target="_blank" rel="noopener">jieba 源码仓库（fxsjy/jieba）</a> —— 中文分词最常用的开源实现，README 里有自定义词典、关键词提取等进阶用法，对应本页 ⑤ 里「维护自定义词典」那一节。</li>
+      <li><a href="https://github.com/hankcs/HanLP" target="_blank" rel="noopener">HanLP 源码仓库（hankcs/HanLP）</a> —— 另一个中文处理工具包，可与 jieba 对照，理解「分词」这一步在不同工具里的差异，印证本页 ⑥「分词没有唯一答案」的判断。</li>
+    </ul>
+  </div>
+
+  <!--CONCEPT-NAV-START-->
+  <div class="card nav">
+    <h2>概念网络导航</h2>
+    <div class="navrow"><span class="tag">前置</span> <a href="feature.html">特征</a></div>
+    <div class="navrow"><span class="tag">相关</span> <a href="bag-of-words.html">词袋模型</a><a href="tf-idf.html">TF-IDF</a><a href="text-vectorization.html">文本向量化</a></div>
+    <div class="navrow"><span class="tag">顺序</span> <a href="text-vectorization.html">← 上一概念：文本向量化</a>　<a href="bag-of-words.html">下一概念：词袋模型 →</a></div>
+    <div class="navrow"><span class="tag">课次</span> 第 8 次课 · 文本怎么变成数字　<span class="tag"><a href="../index.html">返回概念目录</a></span></div>
+  </div>
+  <!--CONCEPT-NAV-END-->
+
+  <footer>由 concept-learner-skill 生成 · 已人工核查来源与表述</footer>
+</div>
+
+<script>
+document.querySelectorAll('.q').forEach(function(q){
+  var answer=q.dataset.answer;
+  var fb=q.querySelector('.feedback');
+  q.querySelectorAll('.quiz-opt').forEach(function(btn){
+    btn.addEventListener('click',function(){
+      q.querySelectorAll('.quiz-opt').forEach(function(b){b.classList.remove('correct','wrong');});
+      var pick=btn.dataset.opt;
+      if(pick===answer){
+        btn.classList.add('correct');
+        q.classList.add('answered-correct');
+        fb.className='feedback show ok';
+      }else{
+        btn.classList.add('wrong');
+        var right=q.querySelector('.quiz-opt[data-opt="'+answer+'"]');
+        if(right) right.classList.add('correct');
+        q.classList.remove('answered-correct');
+        fb.className='feedback show no';
+      }
+      fb.innerHTML='<b>'+(pick===answer?'✓ 回答正确。':'✗ 回答错误。')+'</b> '+q.dataset.explain;
+      updateScore();
+    });
+  });
+});
+function updateScore(){
+  var total=document.querySelectorAll('.q').length;
+  var ok=document.querySelectorAll('.q.answered-correct').length;
+  document.getElementById('score').textContent='已答对 '+ok+' / '+total+' 题'+(ok===total?' —— 全部正确，掌握良好！':'');
+}
+</script>
+</body>
+</html>

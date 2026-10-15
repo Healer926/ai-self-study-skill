@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>大模型与微调 LLM &amp; Fine-tuning · AI 基础概念</title>
+<style>
+  :root{
+    --bg:#f7f8fa; --card:#ffffff; --ink:#1f2329; --sub:#5c6370;
+    --line:#e6e8eb; --accent:#3b6ef5; --accent-soft:#eaf0ff; --warn:#b8860b;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+        background:var(--bg);color:var(--ink);line-height:1.75;padding:32px 16px}
+  .wrap{max-width:880px;margin:0 auto}
+  header{background:var(--accent);color:#fff;border-radius:14px;padding:28px 28px;margin-bottom:22px}
+  header h1{font-size:26px;margin-bottom:8px}
+  header .def{font-size:15px;opacity:.95}
+  header .path{display:inline-block;margin-top:12px;font-size:12px;background:rgba(255,255,255,.18);
+        border-radius:999px;padding:3px 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;
+        padding:22px 24px;margin-bottom:16px}
+  .card h2{font-size:18px;color:var(--accent);margin-bottom:12px;
+        border-left:4px solid var(--accent);padding-left:10px}
+  .card h3{font-size:15px;margin:16px 0 8px}
+  ul,ol{margin-left:20px}
+  li{margin:6px 0}
+  .tag{display:inline-block;background:var(--accent-soft);color:var(--accent);
+        font-size:12px;padding:2px 10px;border-radius:999px;margin-right:6px}
+  .warn{background:#fff8e6;border:1px solid #f3e2b3;color:#7a5b00;
+        border-radius:10px;padding:12px 14px;font-size:14px}
+  .src a{color:var(--accent);text-decoration:none}
+  .src a:hover{text-decoration:underline}
+  .quiz b{color:var(--warn)}
+  table{border-collapse:collapse;width:100%;margin-top:12px}
+  th,td{border:1px solid var(--line);padding:9px 11px;text-align:left;font-size:14px;vertical-align:top}
+  th{background:var(--accent-soft)}
+  .quiz-opt{display:block;width:100%;text-align:left;margin:8px 0;padding:10px 14px;
+    border:1px solid var(--line);border-radius:10px;background:#fff;cursor:pointer;
+    font-size:14px;color:var(--ink);transition:.15s}
+  .quiz-opt:hover{border-color:var(--accent)}
+  .quiz-opt.correct{border-color:#2e9e5b;background:#eafaf0;color:#1c7a43}
+  .quiz-opt.wrong{border-color:#d9534f;background:#fdecea;color:#a9322b}
+  .feedback{margin-top:8px;font-size:14px;padding:10px 12px;border-radius:10px;display:none}
+  .feedback.show{display:block}
+  .feedback.ok{background:#eafaf0;border:1px solid #bfe9cd;color:#1c7a43}
+  .feedback.no{background:#fdecea;border:1px solid #f3c6c2;color:#a9322b}
+  .score{margin-top:14px;font-weight:600;color:var(--accent)}
+  details{margin:8px 0;font-size:14px}
+  summary{cursor:pointer;color:var(--accent);font-weight:600}
+  details .ans{background:#f7f8fa;border-left:3px solid var(--line);
+        padding:10px 12px;margin-top:8px;border-radius:0 8px 8px 0}
+  .navrow{margin:8px 0;font-size:14px;line-height:2}
+  .navrow a{color:var(--accent);text-decoration:none;margin-right:10px}
+  .navrow a:hover{text-decoration:underline}
+  .navrow .tag{background:#f0f2f5;color:var(--sub)}
+  footer{text-align:center;color:var(--sub);font-size:13px;margin-top:18px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <h1>大模型与微调 LLM &amp; Fine-tuning</h1>
+    <p class="def">用少量自己的数据，把通用大模型调得更贴合具体任务。</p>
+    <span class="path">第 13 次课 · 概念 20 / 21 · 大模型落地</span>
+  </header>
+
+  <div class="card">
+    <h2>① 学习目标</h2>
+    <ol>
+      <li>能说清「提示词 / 微调 / 外挂检索 / 从头训练」这四种做法各自改动了什么，并各给出一句「什么情况下用它」的判据。</li>
+      <li>能指出微调到底动了模型里的哪一部分（哪几个矩阵），并能用一句话解释 LoRA 为什么能省显存。</li>
+      <li>拿到一个「想让模型替我做我的活」的需求时，能先判断该用提示词还是该微调，而不是默认去微调。</li>
+      <li>能说清为什么前面六次课学的测试集、基线、精确率与召回率、领域偏移，在这一课不但没过时，反而变成更关键的尺子。</li>
+    </ol>
+  </div>
+
+  <div class="card">
+    <h2>② 核心问题</h2>
+    <ol>
+      <li>大模型已经能写稿、能问答了，为什么还需要「微调」？微调到底给了它什么它原本没有的东西？</li>
+      <li>微调的时候，模型内部究竟哪些数字被改了？为什么只改一小部分矩阵，效果就能追上来？</li>
+      <li>同样是想让模型学会我们报社的口径，写一段提示词，和拿几百条稿子去微调，差别到底在哪？</li>
+      <li>既然大模型这么强，前面六次课学的特征、TF-IDF、基线、混淆矩阵，是不是白学了？</li>
+      <li>微调之后，我怎么知道它在我这个领域是真好用，还是只是「读起来很像样」？</li>
+    </ol>
+  </div>
+
+  <div class="card">
+    <h2>③ 个人化概念解释</h2>
+
+    <p>我理解的起点是这样一个人：一个刚从综合大学新闻系毕业的实习生。他读过的文本比我多不知多少倍，语法、常识、各种文体都见过，写什么都像那么回事。但他不知道我们报社的稿子长什么样——消息头怎么写、职务怎么排序、数字用汉字还是阿拉伯数字、结尾要不要留联系人。</p>
+
+    <p>面对这样一个实习生，我有三种带法：</p>
+
+    <p><b>第一种是口头交代（提示词）。</b>我当面跟他说清楚要求，或者干脆给他两个示范。这是最快、最便宜的一招，很多时候确实够用。缺点是每次都要说一遍，而且他记不牢，风格会飘——今天写的和明天写的可能不是一个味道。</p>
+
+    <p><b>第二种是让他真正跟着我跑两周稿（微调）。</b>我攒一批「通稿 → 改好的短讯」的配对给他练，练完之后，就算我不交代，他的默认输出也会自然靠近我们社的口径。微调改的不是他的知识，是他的<b>默认反应</b>。</p>
+
+    <p><b>第三种是给他一摞资料让他现查（外挂检索）。</b>事实类的东西我不指望他背下来，我把资料放在手边，让他每次回答前先翻。资料更新了，他的回答自动就更新。</p>
+
+    <p>这三种不是谁替代谁，而是有一条自然的顺序：<b>先口头交代 → 需要事实就给他资料 → 这些都稳不下来，才动他的习惯</b>。</p>
+
+    <h3>微调到底动了模型里的哪一部分</h3>
+
+    <p>我一开始以为「微调」是把新知识塞进模型某个抽屉里。后来才明白，它的操作对象其实非常具体，就是一堆矩阵里的数字。</p>
+
+    <p>今天几乎所有大模型都建立在 Transformer 这个结构上（见 ⑨ 第一篇来源）。它的主体是很多层叠在一起，每一层里主要有两块：一块是注意力部分，把输入投影成查询、键、值这三个矩阵；另一块是前馈网络，先把维度放大再压回来，也是两个矩阵。<b>我们说一个模型有多少参数，绝大部分就是这些矩阵里的数字。</b></p>
+
+    <ul>
+      <li><b>全量微调</b>：把你的数据喂进去，让所有这些矩阵的数字都再挪一挪。效果上限高，代价是显存和算力吃得狠，而且容易把原来学好的能力磨掉一部分。</li>
+      <li><b>LoRA 这类参数高效微调</b>：把原来的矩阵全部冻住，一个都不动；只在旁边挂两个瘦长的小矩阵 A 和 B，用它们的乘积去表示一个「低秩的增量」（见 ⑨ 第二篇来源）。训练的只有这两个小东西，参数量能降到原来的千分之几，显存压力大幅下降。练完之后还能把它们乘回原权重里，推理的时候一点不额外变慢。</li>
+    </ul>
+
+    <p>还有一件让我改变判断顺序的事：GPT-3 那篇论文发现，规模大到一定程度之后，模型<b>不微调、只在提示里给几个例子</b>（few-shot）就能干活（见 ⑨ 第三篇来源）。也就是说，「要不要微调」这个问题不该问在最前面，它应该是试过提示词之后才轮到的问题。</p>
+
+    <div class="warn">
+      <b>最容易误解的一点：</b>微调不等于「教会它一个新事实」。我给的几百条示范，改变的是它答话的倾向和格式；它并不会因此变得「知道我们酒店有几间房」。要事实，用外挂检索；要口径和格式，才轮到微调。更麻烦的是，如果那几百条示范里本身就含着我没意识到的偏向（比如负面样本本来就少、标注口径松），微调会把这份偏向也一并稳定下来——这正是下一页「算法偏见」要接住的问题。
+    </div>
+
+    <p>所以我的总结是：<b>微调 = 冻结大模型的通用底座，用少量自己领域的数据，只挪动其中一部分数字，让它的默认输出贴合我们的口径。</b>它换来的好处是不用再喂一大段提示词、格式更稳；代价是我得攒出一批「输入 → 期望输出」的配对，还得承认它原本的偏差会被一起固化。</p>
+
+    <p style="margin-top:14px;font-size:14px;color:var(--sub)">
+      对应 13 次课学习地图：第 13 次课。到这一步你会自然想：既然大模型这么强，前面六次课白学了吗？答案是没有——评估它、判断它什么时候不靠谱，仍然要靠前面那套指标。
+    </p>
+  </div>
+
+  <div class="card">
+    <h2>④ 核心机制 / 组成结构</h2>
+
+    <h3>四种做法，各自改了什么</h3>
+    <table>
+      <tr><th>做法</th><th>改的是什么</th><th>你要准备什么</th><th>什么时候用它</th></tr>
+      <tr><td><b>提示词</b></td><td>不改模型，只改输入</td><td>一段把要求写清楚的文字，加两三个例子</td><td>先试这个：任务能描述清楚、格式要求不复杂</td></tr>
+      <tr><td><b>微调</b></td><td>改模型里的参数（一部分或全部）</td><td>几百到几千条「输入 → 期望输出」配对</td><td>同一套口径要反复用很多次，提示词怎么写都稳不下来</td></tr>
+      <tr><td><b>外挂检索</b></td><td>不改模型，改的是「给它看的材料」</td><td>一份可检索、可更新的资料库</td><td>要求它引用最新、可溯源的事实</td></tr>
+      <tr><td><b>从头训练</b></td><td>从随机初始化的参数开始</td><td>海量数据 + 大量算力</td><td>研究与工程团队的场景，个人项目基本不考虑</td></tr>
+    </table>
+
+    <h3>全量微调 vs 参数高效微调（LoRA）</h3>
+    <table>
+      <tr><th>维度</th><th>全量微调</th><th>LoRA 这类参数高效微调</th></tr>
+      <tr><td>动多少参数</td><td>全部矩阵</td><td>原权重全部冻结，只训练新增的小矩阵</td></tr>
+      <tr><td>显存 / 成本</td><td>高</td><td>低得多，个人设备也有机会跑起来</td></tr>
+      <tr><td>多任务并存</td><td>每个任务存一整套模型</td><td>共用同一个底座，各存一份小增量，切换成本低</td></tr>
+      <tr><td>效果</td><td>上限可能更高</td><td>多数任务上接近全量微调</td></tr>
+      <tr><td>主要风险</td><td>更容易过拟合小数据、更容易把原能力磨掉</td><td>遗忘原能力的风险小</td></tr>
+      <tr><td>适合谁</td><td>有算力、数据量大的团队</td><td>个人 / 小团队 / 要同时维护多个任务的人</td></tr>
+    </table>
+
+    <h3>一次微调的完整流程（和第 7–11 次课是同一条流程）</h3>
+    <ol>
+      <li><b>收集配对数据</b>——每一条都是「输入 + 我希望它输出什么」。这一步是整件事里最贵的，和第 6 次课准备 7765 条酒店评论是同一件事。</li>
+      <li><b>划分数据</b>——留一部分完全不参与训练，当考试卷。这条规矩第 9 次课就立下了，微调一样不能破。</li>
+      <li><b>训练</b>——冻结该冻的，只让该动的参数动。</li>
+      <li><b>评估</b>——在没见过的样本上打分。不能只看「读起来像不像」，要换成可核对的指标：格式合规多少条、要点漏了几条、有没有编造出原文没有的信息（第 10 次课）。</li>
+      <li><b>上线后持续盯着</b>——真实输入会漂，性能会掉（第 11 次课）。</li>
+    </ol>
+
+    <h3>它改变的是「倾向」，不是「知识」</h3>
+    <p>这句话决定了用它的姿势。倾向可以被示范塑形，所以适合做风格统一、格式固定、语气一致的活；知识不能靠它装，所以涉及事实的活必须外挂资料或者人工核对。把这两件事混在一起，就会得到一个「话说得极像本报、但事实随口就来」的东西，那是最危险的组合。</p>
+  </div>
+
+  <div class="card">
+    <h2>⑤ 具体应用场景</h2>
+
+    <p>目标：给校媒做一个「发布会通稿 → 短讯 + 5 条要点」的小工具。完整走一遍：</p>
+
+    <table>
+      <tr><th>阶段</th><th>具体动作</th><th>本例的情况</th></tr>
+      <tr><td>输入</td><td>一批 2000 字左右的发布会通稿，以及编辑已经改定的短讯</td><td>我先攒了 400 对「通稿 → 短讯」，覆盖发布会、通报、通稿三种文体</td></tr>
+      <tr><td>处理</td><td>先用提示词试跑 20 篇，看差在哪；不够再微调</td><td>提示词版本格式不稳：有时 3 条要点有时 7 条，标题经常超字数。于是决定微调：冻住底座，只训 LoRA 小矩阵，另外留 60 对当测试集</td></tr>
+      <tr><td>输出</td><td>对没见过的通稿，生成一条短讯加 5 条要点</td><td>输出格式统一了，但我要能证明它是真好用，而不是看起来像</td></tr>
+      <tr><td>评估</td><td>用没参与训练的 60 对逐条检查</td><td>格式合规率、要点是否都能在原文里找到出处（防编造）、关键信息有没有漏</td></tr>
+    </table>
+
+    <h3>这一步为什么要用第 10 次课的指标</h3>
+    <p>把「格式合规」当成我要抓的那一类，于是：<b>精确率</b>回答「程序判为合规的里面，真合规的有几条」，<b>召回率</b>回答「本来该合规的里面，被抓出来了几条」。两个指标会往相反方向拉：把标准卡严，报出来的都合规但漏掉一堆；把标准放松，一条不漏但夹着一堆不合规的。</p>
+    <p>更关键的是，这两类错误的代价不一样。要点写进了原文没有的信息（误报），伤的是可信度，最不能忍；要点漏掉一条（漏报），编辑还能补，代价小一些。<b>所以要往召回率那边偏一点，宁可多报几条给我看——这个决定是业务判断，不是技术问题。</b></p>
+
+    <h3>为什么示范数据不能只挑我喜欢的</h3>
+    <p>酒店评论那次的数据构成我印象很深：7765 条有效样本里，正面 5322 条（68.54%），负面只有 2443 条；负面评论平均 164.4 字，正面平均 112.1 字，最短的样本只有 2 个字。这份数据里「长评论偏负面、短评论偏正面」就是一个可能被模型学走的规律。如果我只挑几十条自己看着顺眼的短讯去微调，模型学到的就是我的偏好，而不是编辑部的规范。<b>示范数据要覆盖各种情况，包括我自己不喜欢、但确实合规的写法。</b></p>
+
+    <h3>什么时候只用提示词就够，什么时候该微调</h3>
+    <table>
+      <tr><th>情况</th><th>我的判断</th></tr>
+      <tr><td>任务能用几句话描述清楚，给两三个例子就对齐了</td><td>只用提示词，别微调</td></tr>
+      <tr><td>输出格式简单（一段话、一个判断），调用量也不大</td><td>只用提示词</td></tr>
+      <tr><td>要它引用最新、可查证的事实</td><td>外挂检索，别忘了核对</td></tr>
+      <tr><td>同一套口径要反复用成千上万次，提示词怎么写都会飘</td><td>考虑微调</td></tr>
+      <tr><td>格式要求极细（字数、栏目、语气都要固定），且长期不变</td><td>考虑微调</td></tr>
+      <tr><td>要处理的是内部资料、口径特殊，需要短提示词压低调用成本</td><td>考虑微调</td></tr>
+    </table>
+    <p><b>我给自己定的顺序是：能提示词就提示词 → 要事实就上检索 → 两样都稳不下来，才动微调。</b>反过来先上微调，最常见的结局是花了两周标数据，最后发现真正的问题是需求本来就没想清楚。</p>
+  </div>
+
+  <div class="card">
+    <h2>⑥ 概念辨析、使用边界与易混淆知识点</h2>
+
+    <h3>回到那个问题：前面六次课白学了吗？</h3>
+    <p>不白学。工具变了，判断工具好不好的方法没变。前面六次课学的不是一批「旧工具」，是一把「尺子」。具体到三件事：</p>
+    <ol>
+      <li><b>验证它在我这个领域到底靠不靠谱，唯一办法仍然是留一份没见过的测试集去打分（第 9、10 次课）。</b>大模型也会在我的领域失灵。第 11 次课那个实验就是证据：用酒店评论训出来的模型去判 9 条新闻短评，6 对 3 错，而且明显偏向预测为正面。换成大模型，这种偏移不会自动消失，只会更难发现——因为它的话说得很像样。</li>
+      <li><b>判断它的错误是不是我能接受，仍然要看精确率与召回率，而不是一个笼统的准确率（第 10 次课）。</b>还是用本页的例子：把原文没有的信息写进短讯，是误报，伤可信度；漏掉关键信息，是漏报，编辑还能补。你得先想清楚哪种错误更致命，再决定往哪边偏。</li>
+      <li><b>识别它是不是已经偏移了，靠的还是那套老办法（第 11 次课）。</b>分领域看表现、看它是不是总往一个方向猜、看它在什么输入上集体失手。这跟当初发现「它其实一直在猜正面」是同一个动作。</li>
+    </ol>
+    <p>所以正确的说法不是「大模型替代了前面六次课」，而是「大模型把前面六次课从『日常手艺』变成了『验收标准』」——平时不一定天天动手做，但最后签字放行的人必须会做。</p>
+
+    <h3>易混淆辨析表</h3>
+    <table>
+      <tr><th>易混淆对象</th><th>关键区别</th><th>一句话区分</th></tr>
+      <tr><td>预训练 vs 微调</td><td>预训练是拿海量通用文本从头练底座，微调是在已有底座上改一部分</td><td>预训练是通识教育，微调是入职培训</td></tr>
+      <tr><td>微调 vs 提示词</td><td>一个改模型里的数字，一个改输入里的字</td><td>一个改习惯，一个只是当面交代</td></tr>
+      <tr><td>微调 vs 外挂检索</td><td>微调让它更会答，检索让它有得查</td><td>一个练嘴，一个给资料</td></tr>
+      <tr><td>全量微调 vs LoRA</td><td>都叫微调，差别在动了多少参数</td><td>一个是全屋翻新，一个只换几个开关</td></tr>
+      <tr><td>微调学到的 vs 事实</td><td>微调给倾向与格式，事实得靠检索或核对</td><td>它学会了怎么说，不等于知道了是什么</td></tr>
+    </table>
+
+    <h3>使用边界——什么时候别碰微调</h3>
+    <ul>
+      <li><b>示范数据太少或太单一</b>：几百条一个模子刻出来的例子，学到的只是那个模子，换一种输入就崩。</li>
+      <li><b>任务本身是规则明确的</b>：格式校验、字段提取这类活，写代码更便宜、更可靠、更好追责（这是第 7 次课就下过的结论）。</li>
+      <li><b>会遗忘</b>：全量微调可能把模型原来的能力磨掉一块，微调之后要回头复测它原本擅长的任务。</li>
+      <li><b>有维护成本</b>：需求一变就得重标数据、重训一版，没有数据流水线的团队会被拖住。</li>
+      <li><b>不会让它变诚实</b>：微调不解决编造问题，它照样会在没有依据的时候说得理直气壮。</li>
+      <li><b>会把偏差固化</b>：示范数据里的偏向会被学进去，而且从此稳定复现——这就是下一页要展开的问题。</li>
+      <li><b>一次性的任务不值得</b>：只做一次的活，写好提示词、人工看一眼就完了。</li>
+    </ul>
+
+    <p><b>一句话小结：</b>微调是「用少量自己领域的数据，调出贴合口径的默认反应」；要事实找检索，要规则写代码，要一次性结果用提示词，只有长期反复的口径问题才值得动它。</p>
+  </div>
+
+  <div class="card">
+    <h2>⑦ 自测问题</h2>
+
+    <details>
+      <summary>1. 编辑部说「想让大模型学会我们报社的风格，是不是得先微调？」你会怎么回答？请给出判断顺序和理由。</summary>
+      <div class="ans">
+        不建议一上来就微调，顺序应该倒过来：<br>
+        <b>第一步，先用提示词试。</b>写清要求、给两三个示范，跑二十篇看差在哪。很多「风格问题」其实是需求没写清楚，这一步就能解决大半，成本几乎为零。<br>
+        <b>第二步，如果问题是缺事实，就上外挂检索。</b>微调改变的是答话倾向，它装不进可靠的事实，指望它记住资料库的内容是错的方向。<br>
+        <b>第三步，只有当前两步都稳不下来、而且这套口径要长期反复用，才考虑微调。</b>这时候才开始攒「输入 → 期望输出」的配对、划出测试集、训练、验收。<br>
+        理由一句话：微调的成本在数据准备，而且需求一变就要重来。先把便宜的手段用尽，是对时间和算力最基本的尊重。
+      </div>
+    </details>
+
+    <details>
+      <summary>2. 微调一个大模型时，LoRA 为什么能省显存？它动的是模型里的哪一部分？</summary>
+      <div class="ans">
+        Transformer 的主体是很多层叠起来，每层里有注意力部分（查询、键、值三个投影矩阵）和前馈网络（两个矩阵），模型的参数绝大部分就是这些矩阵里的数字。<br>
+        微调的本质是改这些数字。<b>全量微调</b>要把所有矩阵都再调一遍，还得额外保存优化过程需要的中间量，显存压力最大。<b>LoRA</b> 把原来的矩阵全部冻结、一个都不动，只在旁边加两个瘦长的小矩阵 A 和 B，用它们的乘积表示一个「低秩的增量」，训练时只更新这两个小矩阵。可训参数能降到原来的千分之几，需要保存的中间量也随之大幅减少，所以省显存。<br>
+        还有两个附带好处：同一个底座可以给不同任务各挂一份小增量，切换成本低；训练完把增量乘回原权重，推理时不会有额外开销。
+      </div>
+    </details>
+
+    <details>
+      <summary>3. 有人说「前面六次课学的 TF-IDF、基线、混淆矩阵，在大模型时代已经过时了」。请反驳，并各举一个本页场景里的具体用法。</summary>
+      <div class="ans">
+        过时的说法把「工具」和「尺子」搞混了。前半程学的是一套判断方法，工具会换，方法不换。<br>
+        <b>基线</b>：微调之后我的短讯生成器「80% 的稿子格式合规」，这个数字本身没意义。得先有一条笨办法的及格线——比如「直接把通稿第一段抄下来当短讯」能拿到多少合规率——和它比才知道这 80% 值不值两周的标注工作。这就是第 9 次课那条基线的用法。<br>
+        <b>混淆矩阵与精确率 / 召回率</b>：判断它错在哪一类，只能把错误拆开。把「写进原文没有的信息」和「漏掉关键要点」分开数，才知道该把标准往哪边调。只看一个笼统的合规率，这两类错误会被平均掉，什么都看不出来。这就是第 10 次课的用法。<br>
+        <b>TF-IDF 这类特征方法</b>：它没有「被替代」，位置变了。它便宜、可控、可解释，适合做快速筛选和粗排；当我要在一万条评论里先挑出疑似投诉，用一个 TF-IDF 加逻辑回归的小模型就够，没必要动用大模型。而且它给出的特征权重能让我看清模型在抓什么词，这一点在大模型上反而做不到。<br>
+        结论：前半程学的是怎么验证一个模型靠不靠谱、错在哪、值不值，大模型越强，这套验收能力越不能丢。
+      </div>
+    </details>
+
+    <details>
+      <summary>4. 微调用的示范数据只有 50 条，而且全是我自己挑的「写得好的稿子」，会有什么风险？</summary>
+      <div class="ans">
+        风险有两层，一层是统计上的，一层是伦理上的。<br>
+        <b>统计层面</b>：50 条太少，模型很可能只是把这 50 条的语气当成唯一标准，遇到没见过的文体（通报、讣告、赛事快讯）就崩。而且它没法覆盖「什么样的写法是错的」——只给正确示范，模型学不到边界在哪。这跟第 7 次课说的「数据太少或太偏，学到的规律大概率是巧合」是同一个道理。<br>
+        <b>偏好与偏差层面</b>：所谓「我自己看得顺眼」本身就是一个选择标准。如果我只挑短稿、只挑好消息、只挑某种句式，模型学到的就是我的偏好，而不是编辑部的规范。它会把这套偏好稳定地复现出来，而且因为输出很规整，别人更难发现这是偏见。<br>
+        <b>怎么改</b>：示范要覆盖各种文体和各种情况，包括我自己不喜欢但确实合规的写法；数量上尽量往几百条走；另外留出完全没参与训练的测试集，逐条验收而不是整体看一眼。
+      </div>
+    </details>
+  </div>
+
+  <div class="card">
+    <h2>⑧ 自测选择题（互动）</h2>
+
+    <div class="quiz q" data-answer="c"
+         data-explain="LoRA 冻结原有权重，只训练新增的两个瘦长小矩阵，用它们的乘积表示低秩增量。可训参数能降到原来的千分之几，所以显存占用大幅下降；训练完还能把增量乘回原权重，推理时不额外变慢。">
+      <p><b>1. LoRA 这类参数高效微调，核心做法是？</b></p>
+      <button class="quiz-opt" data-opt="a">A. 把模型层数砍掉一半再训练</button>
+      <button class="quiz-opt" data-opt="b">B. 把所有参数都重新训练一遍，但用更小的学习率</button>
+      <button class="quiz-opt" data-opt="c">C. 冻结原有参数，只训练新增的两个小矩阵</button>
+      <button class="quiz-opt" data-opt="d">D. 不改模型，只把提示词写得更长</button>
+      <div class="feedback"></div>
+    </div>
+
+    <div class="quiz q" data-answer="b"
+         data-explain="微调改变的是答话的倾向和格式，它并不能可靠地记住新事实。要让它引用最新、可核查的内容，正确做法是外挂检索：把资料放在模型之外，回答前先查，资料更新了答案就跟着更新。">
+      <p><b>2. 想让模型准确回答「昨天刚发布的政策原文」，最合适的做法是？</b></p>
+      <button class="quiz-opt" data-opt="a">A. 拿一批政策文件去微调模型</button>
+      <button class="quiz-opt" data-opt="b">B. 外挂一份可检索的资料库，让它回答前先查</button>
+      <button class="quiz-opt" data-opt="c">C. 把提示词写得更严厉一些</button>
+      <button class="quiz-opt" data-opt="d">D. 加大模型的参数规模</button>
+      <div class="feedback"></div>
+    </div>
+
+    <div class="quiz q" data-answer="a"
+         data-explain="GPT-3 论文的一处关键结论是：规模上去之后，不微调、只在提示里给几个例子也能干活。所以「要不要微调」不该问在最前面，正确顺序是先试提示词，缺事实就上检索，只有长期反复、提示词稳不下来的口径问题才值得动微调。">
+      <p><b>3. 有人要做一个「把通稿改成短讯」的工具，第一步最应该做什么？</b></p>
+      <button class="quiz-opt" data-opt="a">A. 先用提示词加两三个示范试跑一批，看差在哪</button>
+      <button class="quiz-opt" data-opt="b">B. 立刻攒几千条配对数据开始微调</button>
+      <button class="quiz-opt" data-opt="c">C. 先买算力，把底座模型从头训练一遍</button>
+      <button class="quiz-opt" data-opt="d">D. 先不管效果，把输出格式定死再说</button>
+      <div class="feedback"></div>
+    </div>
+
+    <div class="quiz q" data-answer="d"
+         data-explain="微调之后「读起来像不像」不是验收标准，因为它的话本来就像样。要留一份完全没参与训练的测试集，把错误拆开数：写进原文没有的信息算误报，漏掉关键要点算漏报，两类代价不同，要分别看精确率与召回率。这套做法就是第 9、10 次课立下的规矩。">
+      <p><b>4. 微调完成后，怎么判断它在我的领域真的可用？</b></p>
+      <button class="quiz-opt" data-opt="a">A. 读几十条输出，感觉像样就算通过</button>
+      <button class="quiz-opt" data-opt="b">B. 看训练时的损失降到了多低</button>
+      <button class="quiz-opt" data-opt="c">C. 看模型参数量和训练用了多少算力</button>
+      <button class="quiz-opt" data-opt="d">D. 用没参与训练的测试集打分，并把错误按类型拆开看</button>
+      <div class="feedback"></div>
+    </div>
+
+    <div class="score" id="score">已答对 0 / 4 题</div>
+  </div>
+
+  <div class="card src">
+    <h2>⑨ 参考来源（已核实可达）</h2>
+    <ul>
+      <li><a href="https://arxiv.org/abs/2005.14165" target="_blank" rel="noopener">Language Models are Few-Shot Learners（2005.14165）</a> —— GPT-3 论文，说明大模型规模上去之后「不微调、只给几个例子」也能干活，支撑本页 ③ 里「先试提示词、再考虑微调」这个判断顺序。</li>
+      <li><a href="https://arxiv.org/abs/2106.09685" target="_blank" rel="noopener">LoRA: Low-Rank Adaptation of Large Language Models（2106.09685）</a> —— 微调大模型时省显存的主流技术，解释了「微调」到底动了模型里哪一部分，是 ③ 与 ④ 中 LoRA 与全量微调对比的直接依据。</li>
+      <li><a href="https://arxiv.org/abs/1706.03762" target="_blank" rel="noopener">Attention Is All You Need（1706.03762）</a> —— 提出 Transformer 架构的原始论文，今天几乎所有大模型都建立在这个结构上；③ 讲「微调动的那些矩阵长在哪」时的结构来源。</li>
+    </ul>
+  </div>
+
+  <!--CONCEPT-NAV--><!--CONCEPT-NAV-START-->
+  <div class="card nav">
+    <h2>概念网络导航</h2>
+    <div class="navrow"><span class="tag">前置</span> <a href="pretrained-model.html">预训练模型</a></div>
+    <div class="navrow"><span class="tag">相关</span> <a href="domain-shift.html">领域偏移</a><a href="algorithmic-bias.html">算法偏见与伦理</a><a href="pretrained-model.html">预训练模型</a></div>
+    <div class="navrow"><span class="tag">顺序</span> <a href="pretrained-model.html">← 上一概念：预训练模型</a>　<a href="algorithmic-bias.html">下一概念：算法偏见与伦理 →</a></div>
+    <div class="navrow"><span class="tag">课次</span> 第 13 次课 · 综合项目与伦理　<span class="tag"><a href="../index.html">返回概念目录</a></span></div>
+  </div>
+  <!--CONCEPT-NAV-END-->
+
+  <footer>由 concept-learner-skill 生成 · 已人工核查来源与表述</footer>
+</div>
+
+<script>
+document.querySelectorAll('.q').forEach(function(q){
+  var answer=q.dataset.answer;
+  var fb=q.querySelector('.feedback');
+  q.querySelectorAll('.quiz-opt').forEach(function(btn){
+    btn.addEventListener('click',function(){
+      q.querySelectorAll('.quiz-opt').forEach(function(b){b.classList.remove('correct','wrong');});
+      var pick=btn.dataset.opt;
+      if(pick===answer){
+        btn.classList.add('correct');
+        q.classList.add('answered-correct');
+        fb.className='feedback show ok';
+      }else{
+        btn.classList.add('wrong');
+        var right=q.querySelector('.quiz-opt[data-opt="'+answer+'"]');
+        if(right) right.classList.add('correct');
+        q.classList.remove('answered-correct');
+        fb.className='feedback show no';
+      }
+      fb.innerHTML='<b>'+(pick===answer?'✓ 回答正确。':'✗ 回答错误。')+'</b> '+q.dataset.explain;
+      updateScore();
+    });
+  });
+});
+function updateScore(){
+  var total=document.querySelectorAll('.q').length;
+  var ok=document.querySelectorAll('.q.answered-correct').length;
+  document.getElementById('score').textContent='已答对 '+ok+' / '+total+' 题'+(ok===total?' —— 全部正确，掌握良好！':'');
+}
+</script>
+</body>
+</html>

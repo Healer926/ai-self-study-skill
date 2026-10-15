@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>机器学习 Machine Learning · AI 基础概念</title>
+<style>
+  :root{
+    --bg:#f7f8fa; --card:#ffffff; --ink:#1f2329; --sub:#5c6370;
+    --line:#e6e8eb; --accent:#3b6ef5; --accent-soft:#eaf0ff; --warn:#b8860b;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+        background:var(--bg);color:var(--ink);line-height:1.75;padding:32px 16px}
+  .wrap{max-width:880px;margin:0 auto}
+  header{background:var(--accent);color:#fff;border-radius:14px;padding:28px 28px;margin-bottom:22px}
+  header h1{font-size:26px;margin-bottom:8px}
+  header .def{font-size:15px;opacity:.95}
+  header .path{display:inline-block;margin-top:12px;font-size:12px;background:rgba(255,255,255,.18);
+        border-radius:999px;padding:3px 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;
+        padding:22px 24px;margin-bottom:16px}
+  .card h2{font-size:18px;color:var(--accent);margin-bottom:12px;
+        border-left:4px solid var(--accent);padding-left:10px}
+  .card h3{font-size:15px;margin:16px 0 8px}
+  ul,ol{margin-left:20px}
+  li{margin:6px 0}
+  .tag{display:inline-block;background:var(--accent-soft);color:var(--accent);
+        font-size:12px;padding:2px 10px;border-radius:999px;margin-right:6px}
+  .warn{background:#fff8e6;border:1px solid #f3e2b3;color:#7a5b00;
+        border-radius:10px;padding:12px 14px;font-size:14px}
+  .src a{color:var(--accent);text-decoration:none}
+  .src a:hover{text-decoration:underline}
+  .quiz b{color:var(--warn)}
+  table{border-collapse:collapse;width:100%;margin-top:12px}
+  th,td{border:1px solid var(--line);padding:9px 11px;text-align:left;font-size:14px;vertical-align:top}
+  th{background:var(--accent-soft)}
+  .quiz-opt{display:block;width:100%;text-align:left;margin:8px 0;padding:10px 14px;
+    border:1px solid var(--line);border-radius:10px;background:#fff;cursor:pointer;
+    font-size:14px;color:var(--ink);transition:.15s}
+  .quiz-opt:hover{border-color:var(--accent)}
+  .quiz-opt.correct{border-color:#2e9e5b;background:#eafaf0;color:#1c7a43}
+  .quiz-opt.wrong{border-color:#d9534f;background:#fdecea;color:#a9322b}
+  .feedback{margin-top:8px;font-size:14px;padding:10px 12px;border-radius:10px;display:none}
+  .feedback.show{display:block}
+  .feedback.ok{background:#eafaf0;border:1px solid #bfe9cd;color:#1c7a43}
+  .feedback.no{background:#fdecea;border:1px solid #f3c6c2;color:#a9322b}
+  .score{margin-top:14px;font-weight:600;color:var(--accent)}
+  details{margin:8px 0;font-size:14px}
+  summary{cursor:pointer;color:var(--accent);font-weight:600}
+  details .ans{background:#f7f8fa;border-left:3px solid var(--line);
+        padding:10px 12px;margin-top:8px;border-radius:0 8px 8px 0}
+  .navrow{margin:8px 0;font-size:14px;line-height:2}
+  .navrow a{color:var(--accent);text-decoration:none;margin-right:10px}
+  .navrow a:hover{text-decoration:underline}
+  .navrow .tag{background:#f0f2f5;color:var(--sub)}
+  footer{text-align:center;color:var(--sub);font-size:13px;margin-top:18px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <h1>机器学习 Machine Learning</h1>
+    <p class="def">不把规则写死，而是让程序从数据里自己把规律找出来。</p>
+    <span class="path">第 7 次课 · 概念 1 / 21 · 入门起点</span>
+  </header>
+
+  <div class="card">
+    <h2>① 学习目标</h2>
+    <ol>
+      <li>能用自己的话说清「机器学习」与「把规则写死的程序」分界在哪，并各举一个例子。</li>
+      <li>拿到一个任务时，能判断它该不该用机器学习做——知道哪类问题它天生做不了。</li>
+      <li>能说出监督学习的三要素，并指出在「酒店评论情感分析」里这三者分别是什么。</li>
+    </ol>
+  </div>
+
+  <div class="card">
+    <h2>② 核心问题</h2>
+    <ol>
+      <li>判断一句话是好评还是差评，为什么没法靠一堆 <code>if / else</code> 穷举出来？</li>
+      <li>「模型学会了」这句话，究竟指什么东西被改变了？它真的「懂」高兴和生气吗？</li>
+      <li>什么条件下机器学习一定学不成？缺掉哪一样，整个流程就转不起来？</li>
+      <li>同一份数据换个人来训，结果会一样吗？为什么它像个「黑箱」？</li>
+    </ol>
+  </div>
+
+  <div class="card">
+    <h2>③ 个人化概念解释</h2>
+
+    <p>先想一个新闻编辑部的场景。你要把一批读者留言分成「支持」和「反对」两类，怎么教一个实习生做这件事？</p>
+
+    <p><b>第一种教法：写规则。</b>你给他一张清单——出现「支持」算支持，出现「反对」算反对，出现「不」加「支持」算反对……这正是传统编程：<b>把所有判断标准由人写死</b>。问题很快就来了：中文表达太活，「这政策真行」和「这政策真行啊」语气相反，「我也是醉了」根本不是「醉」。你写得完吗？写不完。这就是第 7 次课要面对的第一堵墙。</p>
+
+    <p><b>第二种教法：给例子。</b>你直接拿 7765 条已经判好的留言给他，说「这两千条是支持的，那两千条是反对的，你自己看看规律」。他看完上手判新的留言——这就是<b>机器学习</b>：<b>判断标准不是人写的，是从数据里算出来的</b>。</p>
+
+    <p>关键在后面这一步。那个实习生脑子里形成的不是一句话能讲清的规则，而是一堆模糊的倾向：「遇到『但是』要小心」「出现『干净』『方便』多半是好评」。机器学习里，这一堆倾向被存成<b>一堆数字</b>（叫参数或权重）。所谓「模型训练好了」，说的就是这堆数字被调到了一个能对上大多数例子的状态。</p>
+
+    <div class="warn">
+      <b>最容易误解的一点：</b>模型并不理解「高兴」。它只是发现某些字一起出现时，标签为「正面」的次数特别多。它学到的是<b>统计上的相关性</b>，不是因果、不是语义、更不是理解。后面第 11 次课的领域偏移、第 13 次课的偏见，根源都在这里。
+    </div>
+
+    <p>所以我的总结是：<b>机器学习 = 把「判断标准」这件人工活，换成从数据中拟合出的一组参数。</b>它换来的好处是你不用穷举规则，代价是你得交出大量标注好的例子，还得接受「它为什么这么判」有时说不出清楚。</p>
+
+    <p style="margin-top:14px;font-size:14px;color:var(--sub)">
+      对应 13 次课学习地图：这一课是第 7 次课的上半场，要回答的就是「为什么写死规则做不了情感分析，而『从数据里学』可以」。
+    </p>
+  </div>
+
+  <div class="card">
+    <h2>④ 核心机制 / 组成结构</h2>
+
+    <h3>监督学习的三要素</h3>
+    <table>
+      <tr><th>要素</th><th>是什么</th><th>在酒店评论任务里</th></tr>
+      <tr><td><b>数据</b></td><td>一批「输入 + 正确答案」，输入要能被量化成特征</td><td>7765 条评论文字（特征）配 label 0 / 1（标签）</td></tr>
+      <tr><td><b>模型</b></td><td>一个带参数的函数：输入特征，输出预测</td><td>朴素贝叶斯或逻辑回归</td></tr>
+      <tr><td><b>优化目标</b></td><td>衡量预测与正确答案差多远，再据此调参数</td><td>预测错的越少越好，训练过程就是在调那堆权重</td></tr>
+    </table>
+
+    <h3>完整流程</h3>
+    <ol>
+      <li><b>收集标注数据</b>——本轮是 7765 条已判好正负的酒店评论。</li>
+      <li><b>变成特征</b>——文字机器读不了，先转成数字（留到第 8 次课）。</li>
+      <li><b>划分数据</b>——留一部分不给模型看，用作考试卷（第 9 次课）。</li>
+      <li><b>训练</b>——模型在训练集上反复调那堆参数。</li>
+      <li><b>评估</b>——用没见过的测试集打分，而不是用训练集自评（第 10 次课）。</li>
+      <li><b>使用与监控</b>——上线之后还要盯着，因为真实数据的分布会变（第 11 次课）。</li>
+    </ol>
+
+    <h3>三大类，本课程只走其中一条</h3>
+    <table>
+      <tr><th>类型</th><th>有没有标准答案</th><th>典型任务</th></tr>
+      <tr><td>监督学习</td><td>有，每条数据都配标签</td><td>情感分析、文本分类、垃圾邮件识别</td></tr>
+      <tr><td>无监督学习</td><td>没有，自己找结构</td><td>把一批新闻自动聚成几个话题簇</td></tr>
+      <tr><td>强化学习</td><td>没有，靠行动后的奖励反馈</td><td>下棋、机器人控制</td></tr>
+    </table>
+    <p>本课程从第 7 到第 13 次课全程走<b>监督学习</b>这一条路，另外两类了解名字和区别即可。</p>
+  </div>
+
+  <div class="card">
+    <h2>⑤ 具体应用场景</h2>
+
+    <p>目标：做一个小工具，自动给酒店评论标出正负面，供编辑快速筛读。完整走一遍：</p>
+
+    <table>
+      <tr><th>阶段</th><th>具体动作</th><th>本例的数据</th></tr>
+      <tr><td>输入</td><td>一批读者/住客留下的中文评论</td><td>7765 条有效评论，正面 5322 条、负面 2443 条（正面占 68.54%）</td></tr>
+      <tr><td>处理</td><td>清洗文字 → 切成词 → 转成数字向量 → 训练分类器</td><td>按 8 : 2 划分，训练集 6212 条、测试集 1553 条</td></tr>
+      <tr><td>输出</td><td>对每条新评论给出「正面 / 负面」判断</td><td>朴素贝叶斯在测试集上 76.75%，逻辑回归 86.67%</td></tr>
+    </table>
+
+    <h3>这个场景里最值得记住的一件事</h3>
+    <p>因为正面评论占了 68.54%，一个什么都不学、<b>闭眼全猜「正面」</b>的笨办法，也能拿到 <b>68.38%</b> 的准确率。这个数字就是<b>基线</b>。</p>
+    <p>它的意义在于：让 76% 这个成绩从「看起来还行」变成「只比什么都不做多赚 8 个点」。新手最容易犯的错，就是拿模型准确率和一个不存在的「随机猜 50%」去比，于是低估了问题的难度。<b>没有基线，你根本不知道自己该高兴还是该紧张。</b></p>
+  </div>
+
+  <div class="card">
+    <h2>⑥ 概念辨析、使用边界与易混淆知识点</h2>
+
+    <h3>机器学习 vs 传统编程</h3>
+    <table>
+      <tr><th>维度</th><th>传统编程</th><th>机器学习</th></tr>
+      <tr><td>规则从哪来</td><td>程序员手写</td><td>从数据里算出来</td></tr>
+      <tr><td>你要提供</td><td>明确的判断逻辑</td><td>大量带标注的例子</td></tr>
+      <tr><td>遇到新情况</td><td>规则没覆盖就失效</td><td>可能依然能判对（靠统计倾向）</td></tr>
+      <tr><td>能不能解释</td><td>能，逐行追得下去</td><td>常常说不清，像个黑箱</td></tr>
+      <tr><td>适合场景</td><td>规则明确、逻辑可穷举（算税额、格式校验）</td><td>规则说不清但例子很多（认人、判情感）</td></tr>
+    </table>
+
+    <h3>人工智能 / 机器学习 / 深度学习 是包含关系</h3>
+    <p>人工智能是大圈，机器学习是它里面「靠数据学」的那部分，深度学习又是机器学习里「用多层神经网络」的那部分。反过来说：<b>不是所有 AI 都是机器学习</b>——早期靠人工写规则的专家系统也是 AI，但它不属于机器学习。第 12 次课会走进最里面那个小圈。</p>
+
+    <h3>易混淆辨析表</h3>
+    <table>
+      <tr><th>易混淆对象</th><th>关键区别</th><th>一句话区分</th></tr>
+      <tr><td>机器学习 vs 普通统计</td><td>统计重在解释已有数据的规律，机器学习重在预测没见过的数据</td><td>一个求「为什么」，一个求「下一个是什么」</td></tr>
+      <tr><td>监督 vs 无监督</td><td>有没有标准的正确答案</td><td>有老师判卷是监督，自己整理笔记是无监督</td></tr>
+      <tr><td>模型 vs 算法</td><td>算法是学习方法，模型是学完之后的产物</td><td>算法是菜谱，模型是照菜谱做出来的那道菜</td></tr>
+      <tr><td>训练 vs 使用</td><td>训练时才调参数、才需要标签</td><td>用的时候只喂输入，不给答案</td></tr>
+    </table>
+
+    <h3>使用边界——什么时候它一定不灵</h3>
+    <ul>
+      <li><b>没有标注数据</b>：一条标签都没有，监督学习直接无从下手。标注很贵，这是现实里最大的瓶颈。</li>
+      <li><b>数据太少或太偏</b>：只有几十条样本，学到的「规律」大概率是巧合。</li>
+      <li><b>要求因果解释</b>：它只会说相关，不会说因果。想论证「因为 A 所以 B」，它帮不上忙。</li>
+      <li><b>要求逐条可追责</b>：黑箱模型在需要写明判断依据的场合（比如司法、医学）会碰上大麻烦。</li>
+      <li><b>分布会变</b>：换领域、换时间，性能可能掉得很快。</li>
+      <li><b>会继承偏见</b>：数据里有什么偏见，模型就学什么偏见，而且会被自动化放大。</li>
+    </ul>
+
+    <p><b>一句话小结：</b>机器学习擅长「规律说不清、但例子足够多」的判断；规则能写清楚的任务，别用它。</p>
+  </div>
+
+  <div class="card">
+    <h2>⑦ 自测问题</h2>
+
+    <details>
+      <summary>1. 判断「这条评论是好评还是差评」为什么不适合用 if-else 解决？请说出至少两条理由。</summary>
+      <div class="ans">
+        理由一：<b>表达方式无穷</b>。同一个意思可以用无数种说法，「房间干净」「卫生没得挑」「挺整洁的」，靠关键词列举永远列不全，而且中文还有否定、反讽、程度副词等组合情况。<br>
+        理由二：<b>规则之间会打架</b>。「干净」是正面词，但「干净得瘆人」不是；反过来「不干净」里也含「干净」。人工维护这套规则的复杂度会随词量迅速失控。<br>
+        补充：即使用机器学习，也仍然需要人来决定「用什么表示一条评论」（第 8 次课的特征工程），机器学习解放的是「判断标准」这一环，不是全部。
+      </div>
+    </details>
+
+    <details>
+      <summary>2. 「模型训练好了」到底指什么发生了变化？</summary>
+      <div class="ans">
+        指模型内部那<b>一堆参数的数值</b>被调整到了一个较好的状态。训练之前这些参数是随机初始化的，模型预测得像个瞎猜的；训练过程中，每次预测出错，算法就按某种规则去微调这些数值，让下次在这个例子上错得更少。经过很多轮之后，参数固定下来，就是「训练好的模型」。<br>
+        关键提醒：被改变的是<b>数字</b>，不是模型「懂了什么」。它并没有获得对「高兴」这个概念的理解。
+      </div>
+    </details>
+
+    <details>
+      <summary>3. 如果这批酒店评论一条标签都没有，还能不能训出情感分类器？有没有别的办法？</summary>
+      <div class="ans">
+        <b>不能直接训。</b>监督学习的三要素里「正确的答案」这一项无法满足，模型没有可以对齐的目标。<br>
+        可行替代路径有三条：一是<b>人工补标</b>——先标几百条高质量的，从小样本起步；二是改用<b>无监督</b>方法（如聚类）先看数据自然分成几堆，但分出来的簇不一定等于正负情感；三是借用<b>已有的预训练模型</b>做零样本判断（第 12 次课的方向），代价是准确率不可控、且要能验证它在你这个领域是否靠谱。<br>
+        这题真正想让你记住的是：<b>标注数据是监督学习的地基，不是可有可无的准备工作。</b>
+      </div>
+    </details>
+  </div>
+
+  <div class="card">
+    <h2>⑧ 自测选择题（互动）</h2>
+
+    <div class="quiz q" data-answer="b"
+         data-explain="传统编程写死的规则只能覆盖人预见到的情形；机器学习从数据中拟合判断标准，所以能处理没人明确写出来的说法，代价是需要大量标注数据、且难以逐条解释。">
+      <p><b>1. 机器学习与传统编程最本质的区别是？</b></p>
+      <button class="quiz-opt" data-opt="a">A. 机器学习运行速度更快</button>
+      <button class="quiz-opt" data-opt="b">B. 判断标准是人工写死的，还是从数据里算出来的</button>
+      <button class="quiz-opt" data-opt="c">C. 机器学习不需要人参与</button>
+      <button class="quiz-opt" data-opt="d">D. 机器学习一定能得到更准确的结果</button>
+      <div class="feedback"></div>
+    </div>
+
+    <div class="quiz q" data-answer="c"
+         data-explain="监督学习必须要有带标签的数据。没有标注，模型无从对齐目标，训练就无从谈起——这也是现实中最大的成本所在。">
+      <p><b>2. 下面哪一样是监督学习绝对缺不了的？</b></p>
+      <button class="quiz-opt" data-opt="a">A. 高性能显卡</button>
+      <button class="quiz-opt" data-opt="b">B. 深度学习框架</button>
+      <button class="quiz-opt" data-opt="c">C. 带正确标签的数据</button>
+      <button class="quiz-opt" data-opt="d">D. 大量人工编写的判断规则</button>
+      <div class="feedback"></div>
+    </div>
+
+    <div class="quiz q" data-answer="a"
+         data-explain="正面评论占 68.54%，全部猜正面就能拿到 68.38% 的准确率，这就是基线。76% 的模型只比它高约 8 个百分点——没有基线，你既不知道成绩好坏，也不知道问题有多难。">
+      <p><b>3. 一个情感分类器拿到 76% 准确率，如何判断这个成绩算不算好？</b></p>
+      <button class="quiz-opt" data-opt="a">A. 和「全部猜多数类」的基线比，看高了多少</button>
+      <button class="quiz-opt" data-opt="b">B. 和随机猜的 50% 比</button>
+      <button class="quiz-opt" data-opt="c">C. 看模型训练了多少轮</button>
+      <button class="quiz-opt" data-opt="d">D. 看代码有没有报错</button>
+      <div class="feedback"></div>
+    </div>
+
+    <div class="quiz q" data-answer="d"
+         data-explain="机器学习学到的是数据中的统计相关性，不是因果。它会在数据分布变化时失能，也会继承数据里的偏见，并且常常无法解释自己的判断。">
+      <p><b>4. 关于机器学习的局限，下面哪句是对的？</b></p>
+      <button class="quiz-opt" data-opt="a">A. 它理解语言的含义，只是说不出来</button>
+      <button class="quiz-opt" data-opt="b">B. 只要数据够多，就不会出错</button>
+      <button class="quiz-opt" data-opt="c">C. 它学到的规律不会受数据偏见影响</button>
+      <button class="quiz-opt" data-opt="d">D. 它学到的是统计相关性，且分布一变就可能失灵</button>
+      <div class="feedback"></div>
+    </div>
+
+    <div class="score" id="score">已答对 0 / 4 题</div>
+  </div>
+
+  <div class="card src">
+    <h2>⑨ 参考来源（已核实可达）</h2>
+    <ul>
+      <li><a href="https://scikit-learn.org/stable/getting_started.html" target="_blank" rel="noopener">scikit-learn 官方《Getting Started》</a> —— 官方入门教程，用一份自带数据集完整演示「装入数据 → 训练模型 → 预测 → 评估」四步流程，可对照本页 ④ 的流程图看。</li>
+      <li><a href="https://scikit-learn.org/stable/glossary.html" target="_blank" rel="noopener">scikit-learn 官方术语表</a> —— 逐条定义 samples / features / target / estimator 等术语，用来校准本页中文译名与英文原词的对应关系。</li>
+      <li><a href="https://web.stanford.edu/~jurafsky/slp3/" target="_blank" rel="noopener">Jurafsky &amp; Martin《Speech and Language Processing》第三版在线稿</a> —— 自然语言处理领域使用最广的教材，免费在线；讲情感分析与朴素贝叶斯的章节正好衔接第 7–9 次课。</li>
+    </ul>
+  </div>
+
+  <!--CONCEPT-NAV-START-->
+  <div class="card nav">
+    <h2>概念网络导航</h2>
+    <div class="navrow"><span class="tag">前置</span> 无 —— 这是整个概念网络的起点</div>
+    <div class="navrow"><span class="tag">相关</span> <a href="supervised-learning.html">监督学习</a><a href="labeled-data.html">标注数据与标签</a><a href="feature.html">特征</a></div>
+    <div class="navrow"><span class="tag">顺序</span> <a href="labeled-data.html">下一概念：标注数据与标签 →</a></div>
+    <div class="navrow"><span class="tag">课次</span> 第 7 次课 · AI 与机器学习是什么　<span class="tag"><a href="../index.html">返回概念目录</a></span></div>
+  </div>
+  <!--CONCEPT-NAV-END-->
+
+  <footer>由 concept-learner-skill 生成 · 已人工核查来源与表述</footer>
+</div>
+
+<script>
+document.querySelectorAll('.q').forEach(function(q){
+  var answer=q.dataset.answer;
+  var fb=q.querySelector('.feedback');
+  q.querySelectorAll('.quiz-opt').forEach(function(btn){
+    btn.addEventListener('click',function(){
+      q.querySelectorAll('.quiz-opt').forEach(function(b){b.classList.remove('correct','wrong');});
+      var pick=btn.dataset.opt;
+      if(pick===answer){
+        btn.classList.add('correct');
+        q.classList.add('answered-correct');
+        fb.className='feedback show ok';
+      }else{
+        btn.classList.add('wrong');
+        var right=q.querySelector('.quiz-opt[data-opt="'+answer+'"]');
+        if(right) right.classList.add('correct');
+        q.classList.remove('answered-correct');
+        fb.className='feedback show no';
+      }
+      fb.innerHTML='<b>'+(pick===answer?'✓ 回答正确。':'✗ 回答错误。')+'</b> '+q.dataset.explain;
+      updateScore();
+    });
+  });
+});
+function updateScore(){
+  var total=document.querySelectorAll('.q').length;
+  var ok=document.querySelectorAll('.q.answered-correct').length;
+  document.getElementById('score').textContent='已答对 '+ok+' / '+total+' 题'+(ok===total?' —— 全部正确，掌握良好！':'');
+}
+</script>
+</body>
+</html>

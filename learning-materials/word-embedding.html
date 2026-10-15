@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>词向量 Word Embedding · AI 基础概念</title>
+<style>
+  :root{
+    --bg:#f7f8fa; --card:#ffffff; --ink:#1f2329; --sub:#5c6370;
+    --line:#e6e8eb; --accent:#3b6ef5; --accent-soft:#eaf0ff; --warn:#b8860b;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+        background:var(--bg);color:var(--ink);line-height:1.75;padding:32px 16px}
+  .wrap{max-width:880px;margin:0 auto}
+  header{background:var(--accent);color:#fff;border-radius:14px;padding:28px 28px;margin-bottom:22px}
+  header h1{font-size:26px;margin-bottom:8px}
+  header .def{font-size:15px;opacity:.95}
+  header .path{display:inline-block;margin-top:12px;font-size:12px;background:rgba(255,255,255,.18);
+        border-radius:999px;padding:3px 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;
+        padding:22px 24px;margin-bottom:16px}
+  .card h2{font-size:18px;color:var(--accent);margin-bottom:12px;
+        border-left:4px solid var(--accent);padding-left:10px}
+  .card h3{font-size:15px;margin:16px 0 8px}
+  ul,ol{margin-left:20px}
+  li{margin:6px 0}
+  .tag{display:inline-block;background:var(--accent-soft);color:var(--accent);
+        font-size:12px;padding:2px 10px;border-radius:999px;margin-right:6px}
+  .warn{background:#fff8e6;border:1px solid #f3e2b3;color:#7a5b00;
+        border-radius:10px;padding:12px 14px;font-size:14px}
+  .src a{color:var(--accent);text-decoration:none}
+  .src a:hover{text-decoration:underline}
+  .quiz b{color:var(--warn)}
+  table{border-collapse:collapse;width:100%;margin-top:12px}
+  th,td{border:1px solid var(--line);padding:9px 11px;text-align:left;font-size:14px;vertical-align:top}
+  th{background:var(--accent-soft)}
+  .quiz-opt{display:block;width:100%;text-align:left;margin:8px 0;padding:10px 14px;
+    border:1px solid var(--line);border-radius:10px;background:#fff;cursor:pointer;
+    font-size:14px;color:var(--ink);transition:.15s}
+  .quiz-opt:hover{border-color:var(--accent)}
+  .quiz-opt.correct{border-color:#2e9e5b;background:#eafaf0;color:#1c7a43}
+  .quiz-opt.wrong{border-color:#d9534f;background:#fdecea;color:#a9322b}
+  .feedback{margin-top:8px;font-size:14px;padding:10px 12px;border-radius:10px;display:none}
+  .feedback.show{display:block}
+  .feedback.ok{background:#eafaf0;border:1px solid #bfe9cd;color:#1c7a43}
+  .feedback.no{background:#fdecea;border:1px solid #f3c6c2;color:#a9322b}
+  .score{margin-top:14px;font-weight:600;color:var(--accent)}
+  details{margin:8px 0;font-size:14px}
+  summary{cursor:pointer;color:var(--accent);font-weight:600}
+  details .ans{background:#f7f8fa;border-left:3px solid var(--line);
+        padding:10px 12px;margin-top:8px;border-radius:0 8px 8px 0}
+  .navrow{margin:8px 0;font-size:14px;line-height:2}
+  .navrow a{color:var(--accent);text-decoration:none;margin-right:10px}
+  .navrow a:hover{text-decoration:underline}
+  .navrow .tag{background:#f0f2f5;color:var(--sub)}
+  footer{text-align:center;color:var(--sub);font-size:13px;margin-top:18px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <h1>词向量 Word Embedding</h1>
+    <p class="def">把词表示成一串稠密数字，意思相近的词在这套数字里离得近。</p>
+    <span class="path">第 12 次课 · 概念 18 / 21 · 上半场</span>
+  </header>
+
+  <div class="card">
+    <h2>① 学习目标</h2>
+    <ol>
+      <li>能说清词向量和 TF-IDF 的根本差异在哪——不是参数不同，而是对「词和词之间有没有关系」这件事的看法不同。</li>
+      <li>能说清词向量是「怎么学出来的」：它不靠人编词典，靠词在大量文本里出现的邻居。</li>
+      <li>能举出一个词向量带来的实际好处（同义词不再是两个陌生的特征），也能举出至少两条它的局限（一词多义、词表外、要大量语料）。</li>
+      <li>知道从「一个词一个向量」到「一整句一个向量」中间还差一步，以及那一步大概怎么做。</li>
+    </ol>
+  </div>
+
+  <div class="card">
+    <h2>② 核心问题</h2>
+    <ol>
+      <li>在第 8 次课的 TF-IDF 里，「高兴」和「开心」是两列毫无关系的特征。这件事为什么是个大问题？</li>
+      <li>如果每个词不再是一个座位号，而是坐标系里的一个点，会发生什么变化？</li>
+      <li>计算机凭什么知道「高兴」和「开心」意思接近？它又没读过词典。</li>
+      <li>词向量是不是就没有缺点了？一句完整的话又该怎么变成向量？</li>
+    </ol>
+  </div>
+
+  <div class="card">
+    <h2>③ 个人化概念解释</h2>
+
+    <p>回想第 8 次课做的事：把一句话变成一串数字。我当时用的办法是 TF-IDF——先定一个词表，词表里有 20000 个词，那一条评论就是 20000 个数字，每个数字表示「这个词在本篇里有多重要」。</p>
+
+    <p>那时候我没觉得有什么不对，直到做错误分析时看到具体案例：「这家店真让人开心」被判错了，但「这家店真让人高兴」判对了。两句意思几乎一样，为什么差这么多？</p>
+
+    <p>因为在我的 20000 维向量里，<b>「高兴」是第 3417 列，「开心」是第 9022 列</b>，这两列之间没有任何关系。模型在训练集里见过很多带「高兴」的句子，所以学会了「3417 列有值 → 偏正面」；它从没见过或很少见过「开心」，所以第 9022 列对它来说几乎是空的。<b>它并不是不知道这两个词意思接近，它是根本无从知道——在它的世界里，这两个词是两件毫无关系的陌生东西。</b></p>
+
+    <div class="warn">
+      <b>这就是 TF-IDF 的硬伤：</b>它把每个词当成一个独立的、孤立的符号。词表里 20000 个词，就是 20000 个互不相干的座位号。两个词要么完全相同、落在同一列，要么完全不同、落在不同列——<b>没有「有点像」这个中间状态</b>。
+    </div>
+
+    <h3>换个世界观：不发座位号，改画地图</h3>
+    <p>词向量的做法是：别再给每个词发座位号了，改成<b>把每个词放到一张地图上的某个位置</b>。位置用一串数字表示——比如 100 个数字就是 100 维坐标系里的一个点。常见的做法是 100 到 300 维。</p>
+    <p>关键不在维度多少，而在于：<b>放位置的时候，不按字母顺序放，按「意思」放。</b>于是「高兴」「开心」「愉快」「喜悦」被放到同一个街区；「难过」「沮丧」「失望」被放到另一个街区；而这两个街区之间隔了一段距离。</p>
+
+    <table>
+      <tr><th>对比项</th><th>TF-IDF</th><th>词向量</th></tr>
+      <tr><td>一个词是什么</td><td>词表里的一个座位号（第几列）</td><td>坐标系里的一个点（一串数字）</td></tr>
+      <tr><td>维度数量级</td><td>等于词表大小，动辄几万维</td><td>人工设定，常见 100 到 300 维</td></tr>
+      <tr><td>取值形态</td><td>稀疏：绝大多数是 0</td><td>稠密：几乎每一维都是非零小数</td></tr>
+      <tr><td>「高兴」和「开心」</td><td>两列，点积等于 0，毫无关系</td><td>两个点，距离很近，相似度很高</td></tr>
+      <tr><td>能表示「有点像」吗</td><td>不能</td><td>能，距离本身就是远近程度</td></tr>
+      <tr><td>词序</td><td>完全不看</td><td>训练时会看上下文，但单看一个词的向量仍不带句子语序</td></tr>
+    </table>
+
+    <h3>我的理解：这是两种世界观，不是两种参数设置</h3>
+    <p>我一开始以为词向量是「TF-IDF 的升级版」，就像换个参数让效果更好一点。后来才想明白，这两者的分歧在更底下的一层：</p>
+    <ul>
+      <li><b>TF-IDF 的世界观：</b>词是符号。符号之间只有「相同/不同」，没有远近。世界是可数的、离散的。</li>
+      <li><b>词向量的世界观：</b>词是空间里的位置。意思的相近可以变成几何上的接近。世界是连续的、有度量的。</li>
+    </ul>
+    <p>这个转变带来的实际收益非常具体：<b>模型在一个词上学到的东西，会自动「漏」给和它挨得近的词。</b>训练集里没有「开心」，但只要见过「高兴」，模型就能对「开心」有点感觉——因为它俩在同一个街区。这在 TF-IDF 里是完全不可能的。</p>
+
+    <h3>它凭什么知道哪些词挨得近</h3>
+    <p>它没读词典，靠的是一条朴素的假设：<b>一个词的意思，可以从它周围经常出现的词里看出来。</b>「高兴」和「开心」之所以会被放到一起，是因为它们在大量文本里出现在相似的上下文里——都能接「很」「特别」，都出现在「让人__」「感到__」这样的位置。</p>
+    <p>所以词向量的训练过程，说到底是：<b>拿一大堆文本，让每个词去猜它的邻居是谁，猜错就调整自己的位置。</b>猜得多了，位置就稳定下来了。这件事完全不需要人工标注——这正是它最迷人的地方，也是它能用海量无标签文本的原因。</p>
+
+    <p style="margin-top:14px;font-size:14px;color:var(--sub)">
+      对应 13 次课学习地图：这一页是第 12 次课上半场。它和 TF-IDF 是两种世界观——TF-IDF 里「高兴」和「开心」毫无关系，词向量里它们挨得很近。
+    </p>
+  </div>
+
+  <div class="card">
+    <h2>④ 核心机制 / 组成结构</h2>
+
+    <h3>第一步：怎么把词学成一个向量</h3>
+    <p>word2vec 这条路线有两个常见的训练方式，区别只在「用谁猜谁」：</p>
+    <table>
+      <tr><th>方式</th><th>怎么猜</th><th>直觉</th></tr>
+      <tr><td><b>CBOW</b></td><td>用周围的词去猜中间那个词</td><td>看到「这家店真让人__」，猜空格里是什么</td></tr>
+      <tr><td><b>Skip-gram</b></td><td>用中间那个词去猜周围的词</td><td>看到「高兴」，猜它前后可能跟着哪些词</td></tr>
+    </table>
+    <p>两种方式都是在做同一件事：<b>把「谁经常和谁一起出现」这件事压进向量里。</b>训练完之后，每个词就有一个稳定的向量了，这个向量和训练时的具体任务就没关系了，可以拿去干别的活。</p>
+
+    <h3>第二步：怎么衡量「两个词有多近」</h3>
+    <p>既然是坐标系里的点，「近」就有了明确算法。常用的是<b>余弦相似度</b>：把两个向量的夹角算出来，夹角越小说明方向越一致、意思越接近。这样做的好处是不受向量长度影响，只比「方向像不像」。</p>
+    <p>我在代码里最直观的感受是：一旦有了这套坐标，很多原来要写规则才能做的事，变成一次排序——把所有词的向量和「高兴」算一遍相似度，取前 20 名，前 20 名大概率就是「开心、愉快、喜悦、兴奋」这一类。</p>
+
+    <h3>第三步：从「词」到「句子」</h3>
+    <p>这里有个我一开始没意识到的坑：<b>词向量只能表示一个词，我的任务是判一整条评论。</b>怎么把一句话里的几十个词向量合成一个句向量？</p>
+    <table>
+      <tr><th>做法</th><th>怎么合</th><th>问题</th></tr>
+      <tr><td>取平均</td><td>把句子里所有词的向量加起来除以词数</td><td>最简单，但语序、否定、转折全被抹平，「不好」和「好」平均出来差不多</td></tr>
+      <tr><td>专门训练句向量</td><td>用孪生网络结构，直接让模型学「这两句意思像不像」，输出的就是整句的向量</td><td>需要额外的训练，但得到的句向量可以直接用余弦相似度比对，判断两句是否意思接近时特别方便</td></tr>
+    </table>
+    <p>Sentence-BERT 就是第二条路线的代表工作：它让整句话变成一个可以直接算相似度的向量。<b>这一点和词向量连起来看就清楚了——「把文本变成一串能比较远近的数字」这个想法，可以作用在词上，也可以作用在句子上。</b></p>
+
+    <h3>第四步：它在代码里长什么样</h3>
+    <p>在深度学习框架里，词向量最朴素的形态就是一张<b>查找表</b>：给一个词的编号，返回它对应的那一串数字。PyTorch 官方教程把它写成 <code>nn.Embedding</code> 这一层——词表多大、每个词多少维，就是它的两个参数。它本身没有魔法，就是把「编号 → 向量」这个映射存下来，并且会在训练中被一起调整。</p>
+    <p>理解这一点很重要：<b>词向量不是一份别人写好的词典，它是模型训练过程中顺便得到的一张表。</b>这也是为什么不同语料训出来的词向量不一样——它们描述的是不同文本世界里的语言习惯。</p>
+
+    <h3>它和 TF-IDF 在流程里的位置对比</h3>
+    <table>
+      <tr><th>环节</th><th>TF-IDF 路线（第 8–11 次课）</th><th>词向量路线（第 12 次课）</th></tr>
+      <tr><td>怎么得到数字</td><td>统计词频，查表填数</td><td>训练出来的，不是数出来的</td></tr>
+      <tr><td>需要标签吗</td><td>不需要，纯统计</td><td>不需要，用无标签文本就能训</td></tr>
+      <tr><td>词与词的关系</td><td>没有</td><td>有，用距离表示</td></tr>
+      <tr><td>遇到没见过的词</td><td>直接落空，那一列永远是 0</td><td>也可能落空（词表外的词没有向量），但同义词能互相兜底</td></tr>
+      <tr><td>后面的分类器</td><td>朴素贝叶斯、逻辑回归这类线性模型就能打</td><td>通常需要神经网络来配合使用</td></tr>
+    </table>
+  </div>
+
+  <div class="card">
+    <h2>⑤ 具体应用场景</h2>
+
+    <p>我想做的是一个小小的「评论用词助手」：编辑在写稿或改标题时，输入一个词，工具告诉他「读者在其他评论里是怎么表达类似意思的」，方便判断某个说法是不是太生僻、或者有没有更常见的同义表达。</p>
+
+    <table>
+      <tr><th>阶段</th><th>具体动作</th><th>这一例的样子</th></tr>
+      <tr><td>输入</td><td>一批中文文本，不需要标注</td><td>就用那 7765 条酒店评论的正文，外加能拿到的其他公开中文文本</td></tr>
+      <tr><td>处理</td><td>先分词（第 8 次课学的 jieba）→ 训练词向量 → 得到「词 → 一串数字」的表</td><td>常见设定是每个词 100 到 300 维</td></tr>
+      <tr><td>查询</td><td>输入「高兴」，算它和词表里所有词的余弦相似度，取前 20 名</td><td>期望看到「开心、愉快、满意、舒服」这类结果</td></tr>
+      <tr><td>输出</td><td>一份「相近表达」列表，编辑据此挑用词</td><td>比人工翻同义词词典更贴合真实语料</td></tr>
+    </table>
+
+    <h3>更贴近本课程任务的用法</h3>
+    <p>更实际的用法是把它当作<b>第 12 次课下半场的准备</b>：</p>
+    <ol>
+      <li><b>替代 TF-IDF 的那一步。</b>把每条评论从「几万维稀疏向量」换成「由词向量拼出来的稠密表示」，再喂给分类器，看看第 11 次课那个 86.67% 的分数会不会有变化。</li>
+      <li><b>用它诊断领域偏移。</b>把酒店评论里学到的词向量，和新闻短评里学到的词向量放在一起比较，能看出两个领域的用词习惯差在哪——这比抽象的「分布不一致」直观得多。</li>
+      <li><b>发现词典外的近义表述。</b>早期做错误分析时，只能一条条看判错的样本；有了向量相似度，可以批量找出「模型不熟但意思接近已知好词的表达」，效率高很多。</li>
+      <li><b>为理解预训练模型打底。</b>下半场要讲的预训练模型，本质上就是把「从大量文本里自学表示」这件事做得更深、更彻底。先把词向量这一层搞明白，那一步会顺很多。</li>
+    </ol>
+
+    <div class="warn">
+      <b>一个务实的提醒：</b>词向量的好处在「训练语料足够大」时才会明显。只拿 7765 条酒店评论去训，词表本来就小，很多词只出现过一两次，学出来的向量基本是噪声。<b>这也是为什么现实里更常见的做法是直接用别人在海量文本上训好的词向量，或者干脆用预训练模型。</b>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>⑥ 概念辨析、使用边界与易混淆知识点</h2>
+
+    <h3>词向量 vs TF-IDF：一张对照表说清</h3>
+    <table>
+      <tr><th>维度</th><th>TF-IDF</th><th>词向量</th></tr>
+      <tr><td>词的表示</td><td>座位号（第几列）</td><td>坐标点（一串数字）</td></tr>
+      <tr><td>核心假设</td><td>词是独立符号，只看出现次数</td><td>词的意思由上下文邻居决定</td></tr>
+      <tr><td>能不能表达相似</td><td>不能。同义词是两列，互不相干</td><td>能。相似就是距离近</td></tr>
+      <tr><td>怎么来的</td><td>数出来的</td><td>训出来的</td></tr>
+      <tr><td>换一批语料</td><td>重新统计即可</td><td>要重新训练（成本高得多）</td></tr>
+      <tr><td>可解释性</td><td>强：每一维对应一个具体的词</td><td>弱：每一维没有名字，说不清是什么</td></tr>
+      <tr><td>在小数据上</td><td>仍然可用，很稳</td><td>容易学不出有意义的向量</td></tr>
+    </table>
+    <p><b>我不认为词向量「取代」了 TF-IDF。</b>它们各自适配不同的条件：数据量小、要解释每一维是什么、只要一个稳的基线，TF-IDF 依然好用；数据量足够大、关心语义相似、后面接神经网络，词向量才有优势。把它们说成「新老两代」是不准确的。</p>
+
+    <h3>易混淆辨析表</h3>
+    <table>
+      <tr><th>易混淆对象</th><th>关键区别</th><th>一句话区分</th></tr>
+      <tr><td>词向量 vs 独热编码</td><td>独热是「只有一个 1」的座位号，词向量是「每一维都有值」的坐标</td><td>一个是点名，一个是定位</td></tr>
+      <tr><td>词向量 vs 词袋</td><td>词袋只管「出现了几次」，词向量管「意思像不像」</td><td>一个在数数，一个在量距离</td></tr>
+      <tr><td>词向量 vs 句向量</td><td>作用对象不同：一个个词 vs 一整句</td><td>一个是给词定位，一个是给句子定位</td></tr>
+      <tr><td>词向量的「维」 vs 词表大小</td><td>前者的维是人设定的，后者的维等于词表长度</td><td>几百维 vs 几万维，量级差两个数量级</td></tr>
+      <tr><td>预训练的词向量 vs 预训练模型</td><td>前者只给出静态的「词 → 向量」表，后者是整个模型，同一个词在不同句子里会有不同表示</td><td>一个是词典，一个是会读句子的模型</td></tr>
+    </table>
+
+    <h3>使用边界——它做不到什么</h3>
+    <ul>
+      <li><b>一词多义解决不了。</b>静态词向量里「苹果」只有一个位置，手机和水果分不开。这是这条路线的根本局限，后来才由「看上下文的表示」来补。</li>
+      <li><b>词表外的词没有向量。</b>没在训练语料里出现过的词，查表直接落空。</li>
+      <li><b>需要大量文本。</b>语料太小，学出来的向量没有意义，甚至不如直接用 TF-IDF。</li>
+      <li><b>训练成本不低。</b>和「统计词频」不是一个量级的开销，换语料就要重训。</li>
+      <li><b>每一维不可解释。</b>TF-IDF 里第 3417 列就是「高兴」，一看就懂；词向量里的第 37 维是什么，谁也说不清。这在需要写明判断依据的场合是个麻烦。</li>
+      <li><b>它单独不能做判断。</b>词向量只是「更好的输入」，它本身不是分类器，后面还得接一个模型，还要有标注数据来教它判正负。</li>
+    </ul>
+
+    <p><b>一句话小结：</b>词向量把「词的意思」从符号变成了坐标，让同义词第一次可以互相兜底。但它仍然只是把文本变成数字的第二步，不是终点。</p>
+  </div>
+
+  <div class="card">
+    <h2>⑦ 自测问题</h2>
+
+    <details>
+      <summary>1. 为什么在 TF-IDF 里「高兴」和「开心」互不相干，这件事会造成实际的错误？</summary>
+      <div class="ans">
+        因为 TF-IDF 给每个词分配的是词表里的一个独立列，两个词要么落在同一列，要么落在不同列，<b>没有「有点像」这个中间状态</b>。「高兴」和「开心」落在两列，两列的点积是 0，模型学不到任何它们之间的关系。<br>
+        后果很具体：训练集里有很多带「高兴」的正面评论，模型学会了「第 3417 列有值 → 偏正面」；但「开心」出现得很少或没出现，第 9022 列的权重基本没被训起来。于是「这家店真让人高兴」判对了，「这家店真让人开心」反而判错。<br>
+        <b>问题的本质不是模型不聪明，而是它接收到的输入里，这两个词的关系从来没有被表示出来。</b>特征工程决定了模型能看见什么，看不见的东西它学不会。
+      </div>
+    </details>
+
+    <details>
+      <summary>2. 词向量凭什么知道哪些词意思接近？它读过词典吗？</summary>
+      <div class="ans">
+        没读过词典，它靠的是「<b>一个词的意思可以从它周围经常出现的词里看出来</b>」这条假设。<br>
+        具体做法是拿一大堆文本，让每个词去猜它的邻居：要么用周围的词猜中间的词，要么用中间的词猜周围的词。猜错就调整自己在坐标系里的位置。训得足够多之后，「高兴」和「开心」因为这些词出现在相似的上下文里（都能接「很」「特别」，都出现在「让人__」这种位置），位置自然就被拉近了。<br>
+        这一点特别值得记住的是：<b>整个过程不需要人工标注</b>，用无标签的海量文本就能训。这也是它在第 12 次课登场的理由——标注数据很贵，但文本到处都是。
+      </div>
+    </details>
+
+    <details>
+      <summary>3. 词向量能直接拿来判一条评论的正负吗？如果不能，缺什么？</summary>
+      <div class="ans">
+        <b>不能直接判。</b>词向量只是「把词变成数字」的第二步，它本身不是分类器，也不知道正面负面是什么。<br>
+        要判一条评论，还缺三样东西：<br>
+        <b>（1）合成方式。</b>一条评论有几十个词，就有几十个向量，得先合成一个句子级的表示。最简单的做法是求平均，但这么一平均，语序和否定全被抹平了——「不好」和「好」平均出来差不多。更靠谱的是专门训练句向量（比如用孪生网络结构让模型直接学「这两句意思像不像」）。<br>
+        <b>（2）分类器。</b>拿到句子表示之后，还要接一个模型来做判断，就像第 9、11 次课做的那样。<br>
+        <b>（3）标注数据。</b>分类器仍然是监督学习，还是需要带标签的样本来教它「什么样的向量对应正面」。<br>
+        所以正确的说法是：词向量<b>改善了输入的质量</b>，但没有替掉后面那些环节。
+      </div>
+    </details>
+
+    <details>
+      <summary>4. 词向量有没有解决不好的问题？至少说两条。</summary>
+      <div class="ans">
+        有，而且其中一条是这条路线的根本局限。<br>
+        <b>（1）一词多义。</b>静态词向量里一个词只有<b>一个</b>固定位置，「苹果」只能有一个向量，没法分开表示「手机」和「水果」。这是这一代方法的硬伤，必须等「根据上下文动态生成表示」的做法出现才能缓解。<br>
+        <b>（2）词表外的词。</b>训练语料里没出现过的词，查表直接落空，没有向量可用。<br>
+        <b>（3）要大量语料。</b>只拿 7765 条酒店评论去训，词表本来就小，大量词只出现一两次，学出来的向量基本是噪声。语料不够时，词向量甚至不如 TF-IDF 稳。<br>
+        <b>（4）每一维不可解释。</b>TF-IDF 里第几列就是哪个词，一目了然；词向量的每一维都没有名字，说不清它代表什么。<br>
+        <b>（5）成本。</b>训练和重训都比「统计词频」贵得多，换语料就要重来一遍。
+      </div>
+    </details>
+  </div>
+
+  <div class="card">
+    <h2>⑧ 自测选择题（互动）</h2>
+
+    <div class="quiz q" data-answer="c"
+         data-explain="TF-IDF 把每个词当成词表里一个独立的列，「高兴」和「开心」分属两列，彼此之间没有任何关系；词向量把词放进一个坐标系，意思相近的词距离近。这是两种世界观：词是符号还是空间中的位置。">
+      <p><b>1. 词向量和 TF-IDF 的根本差别在哪？</b></p>
+      <button class="quiz-opt" data-opt="a">A. 词向量的维度更多</button>
+      <button class="quiz-opt" data-opt="b">B. 词向量计算速度更快</button>
+      <button class="quiz-opt" data-opt="c">C. 词是互不相干的符号，还是空间里可以比较远近的位置</button>
+      <button class="quiz-opt" data-opt="d">D. 词向量需要标注数据，TF-IDF 不需要</button>
+      <div class="feedback"></div>
+    </div>
+
+    <div class="quiz q" data-answer="b"
+         data-explain="词向量靠的是「一个词的意思由它周围的词决定」这条假设：拿大量文本让模型预测邻居词，位置在训练中被反复调整，语境相似的词最终被拉近。整个过程不需要任何人工标注或词典。">
+      <p><b>2. 词向量是怎么知道「高兴」和「开心」意思接近的？</b></p>
+      <button class="quiz-opt" data-opt="a">A. 有人工编写的同义词词典作为监督</button>
+      <button class="quiz-opt" data-opt="b">B. 靠大量文本中上下文相似这一统计规律学出来的</button>
+      <button class="quiz-opt" data-opt="c">C. 按拼音或字形相似度算出来的</button>
+      <button class="quiz-opt" data-opt="d">D. 按词在句子中出现的先后顺序排出来的</button>
+      <div class="feedback"></div>
+    </div>
+
+    <div class="quiz q" data-answer="d"
+         data-explain="静态词向量给每个词一个固定向量，「苹果」只有一个位置，无法区分手机和水果。「不好」和「好」在求平均合成句向量时也会被抹平，那是句子合成方式的问题，不是词向量的定义问题。">
+      <p><b>3. 下面哪一条是静态词向量的真实局限？</b></p>
+      <button class="quiz-opt" data-opt="a">A. 它只能处理英文，不能处理中文</button>
+      <button class="quiz-opt" data-opt="b">B. 它不需要任何语料就能训练</button>
+      <button class="quiz-opt" data-opt="c">C. 它只能表示一万个以内的词</button>
+      <button class="quiz-opt" data-opt="d">D. 一个词只有一个固定向量，无法区分一词多义</button>
+      <div class="feedback"></div>
+    </div>
+
+    <div class="quiz q" data-answer="a"
+         data-explain="词向量只是「把词变成数字」这一步的产物，它本身不会做判断。要判一条评论的正负，还需要把词向量合成为句子表示、再接一个分类器，并且仍然需要带标签的样本来训练这个分类器。">
+      <p><b>4. 有了词向量，是不是就能直接判一条评论是正面还是负面？</b></p>
+      <button class="quiz-opt" data-opt="a">A. 不能，还需要合成为句子表示并接分类器，且仍需要标注数据</button>
+      <button class="quiz-opt" data-opt="b">B. 能，词向量本身就带正负倾向</button>
+      <button class="quiz-opt" data-opt="c">C. 能，只要维度足够高</button>
+      <button class="quiz-opt" data-opt="d">D. 能，但必须先转回 TF-IDF</button>
+      <div class="feedback"></div>
+    </div>
+
+    <div class="score" id="score">已答对 0 / 4 题</div>
+  </div>
+
+  <div class="card src">
+    <h2>⑨ 参考来源（已核实可达）</h2>
+    <ul>
+      <li><a href="https://arxiv.org/abs/1301.3781" target="_blank" rel="noopener">Efficient Estimation of Word Representations in Vector Space（1301.3781）</a> —— word2vec 的原始论文，词向量这条路的起点，讲清了「用向量表示词」为什么可行；本页 ④ 里 CBOW 与 Skip-gram 两种训练方式的依据就在这篇。</li>
+      <li><a href="https://arxiv.org/abs/1908.10084" target="_blank" rel="noopener">Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks（1908.10084）</a> —— 把整句话变成向量的一条常用路线，比逐词向量更容易直接用于比较两句文本的相似度；本页 ④ 第三步「从词到句子」和 ⑤ 的诊断用法都以它为参照。</li>
+      <li><a href="https://pytorch.org/tutorials/" target="_blank" rel="noopener">PyTorch 官方教程</a> —— 深度学习框架的官方入门教程，本页 ④ 第四步讲的「词向量在代码里是一张查找表」可以在它的入门示例里看到实际形态。</li>
+    </ul>
+  </div>
+
+  <!--CONCEPT-NAV-START-->
+  <div class="card nav">
+    <h2>概念网络导航</h2>
+    <div class="navrow"><span class="tag">前置</span> <a href="text-vectorization.html">文本向量化</a></div>
+    <div class="navrow"><span class="tag">相关</span> <a href="tf-idf.html">TF-IDF</a><a href="pretrained-model.html">预训练模型</a><a href="chinese-segmentation.html">中文分词</a></div>
+    <div class="navrow"><span class="tag">顺序</span> <a href="domain-shift.html">← 上一概念：领域偏移</a>　<a href="pretrained-model.html">下一概念：预训练模型 →</a></div>
+    <div class="navrow"><span class="tag">课次</span> 第 12 次课 · 深度学习与大模型　<span class="tag"><a href="../index.html">返回概念目录</a></span></div>
+  </div>
+  <!--CONCEPT-NAV-END-->
+
+  <footer>由 concept-learner-skill 生成 · 已人工核查来源与表述</footer>
+</div>
+
+<script>
+document.querySelectorAll('.q').forEach(function(q){
+  var answer=q.dataset.answer;
+  var fb=q.querySelector('.feedback');
+  q.querySelectorAll('.quiz-opt').forEach(function(btn){
+    btn.addEventListener('click',function(){
+      q.querySelectorAll('.quiz-opt').forEach(function(b){b.classList.remove('correct','wrong');});
+      var pick=btn.dataset.opt;
+      if(pick===answer){
+        btn.classList.add('correct');
+        q.classList.add('answered-correct');
+        fb.className='feedback show ok';
+      }else{
+        btn.classList.add('wrong');
+        var right=q.querySelector('.quiz-opt[data-opt="'+answer+'"]');
+        if(right) right.classList.add('correct');
+        q.classList.remove('answered-correct');
+        fb.className='feedback show no';
+      }
+      fb.innerHTML='<b>'+(pick===answer?'✓ 回答正确。':'✗ 回答错误。')+'</b> '+q.dataset.explain;
+      updateScore();
+    });
+  });
+});
+function updateScore(){
+  var total=document.querySelectorAll('.q').length;
+  var ok=document.querySelectorAll('.q.answered-correct').length;
+  document.getElementById('score').textContent='已答对 '+ok+' / '+total+' 题'+(ok===total?' —— 全部正确，掌握良好！':'');
+}
+</script>
+</body>
+</html>

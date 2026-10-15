@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Python 四课学习地图 · 新闻学专业零基础版</title>
+<style>
+  :root{
+    --bg:#f5f7fa; --card:#ffffff; --ink:#16202b; --sub:#5b6675;
+    --line:#e3e8ee; --accent:#306998; --accent-soft:#e8f0f8;
+    --accent-2:#0f6e56; --accent-2-soft:#e1f5ee;
+    --warn:#8a6100; --warn-bg:#fff8e6; --warn-line:#f3e2b3;
+    --code-bg:#f6f8fa; --code-line:#dde3ea;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+       background:var(--bg);color:var(--ink);line-height:1.75;padding:32px 16px;
+       font-size:15px;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:940px;margin:0 auto}
+
+  header{background:var(--accent);color:#fff;border-radius:16px;padding:32px 32px;margin-bottom:20px}
+  header h1{font-size:27px;line-height:1.35;margin-bottom:10px}
+  header .def{font-size:15px;opacity:.94}
+  header .meta{margin-top:16px;font-size:13px;opacity:.85;
+       border-top:1px solid rgba(255,255,255,.28);padding-top:12px}
+
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+  .stat b{display:block;font-size:22px;color:var(--accent);line-height:1.3}
+  .stat span{font-size:12px;color:var(--sub)}
+
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;
+        padding:24px 26px;margin-bottom:18px}
+  .card>h2{font-size:19px;color:var(--accent);margin-bottom:14px;
+        border-left:4px solid var(--accent);padding-left:11px;line-height:1.4}
+  .card h3{font-size:15px;margin:18px 0 8px;color:var(--ink)}
+  .card h3:first-of-type{margin-top:12px}
+  .card h4{font-size:14px;margin:14px 0 6px;color:var(--sub);font-weight:600}
+  p{margin:8px 0}
+  ul,ol{margin-left:22px}
+  li{margin:5px 0}
+  code{font-family:"Cascadia Code",Consolas,Monaco,"Courier New",monospace;
+       background:var(--code-bg);border:1px solid var(--code-line);border-radius:5px;
+       padding:1px 5px;font-size:13px;color:#1f4e79}
+  pre{background:var(--code-bg);border:1px solid var(--code-line);border-left:3px solid var(--accent);
+      border-radius:8px;padding:14px 16px;overflow-x:auto;margin:10px 0}
+  pre code{background:none;border:none;padding:0;font-size:13px;line-height:1.65;color:#20303f}
+  .cmt{color:#7a8899}
+
+  table{border-collapse:collapse;width:100%;margin-top:10px;font-size:14px}
+  th,td{border:1px solid var(--line);padding:9px 11px;text-align:left;vertical-align:top}
+  th{background:var(--accent-soft);font-weight:600;color:#1f4e79}
+  td.t{white-space:nowrap;color:var(--sub);font-size:13px}
+
+  .tag{display:inline-block;background:var(--accent-soft);color:var(--accent);
+       font-size:12px;padding:2px 10px;border-radius:999px;margin-right:6px}
+  .tag.g{background:var(--accent-2-soft);color:var(--accent-2)}
+
+  .warn{background:var(--warn-bg);border:1px solid var(--warn-line);color:var(--warn);
+        border-radius:10px;padding:12px 15px;font-size:14px;margin-top:10px}
+  .warn b{color:#6b4b00}
+
+  .lesson{border:1px solid var(--line);border-radius:16px;background:var(--card);
+          margin-bottom:22px;overflow:hidden}
+  .lesson-head{background:var(--accent);color:#fff;padding:20px 26px}
+  .lesson-head .no{font-size:12px;letter-spacing:.08em;opacity:.85}
+  .lesson-head h2{font-size:21px;margin:4px 0 6px}
+  .lesson-head .sub{font-size:14px;opacity:.92}
+  .lesson-body{padding:8px 26px 24px}
+  .lesson.l4 .lesson-head{background:var(--accent-2)}
+
+  .info{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0}
+  .info div{background:#f8fafc;border:1px solid var(--line);border-radius:9px;
+       padding:7px 13px;font-size:13px;color:var(--sub)}
+  .info div b{color:var(--ink);font-weight:600}
+
+  .check{list-style:none;margin-left:0}
+  .check li{display:flex;gap:9px;align-items:flex-start;margin:7px 0;font-size:14px}
+  .check input{margin-top:6px;flex-shrink:0;width:15px;height:15px;accent-color:var(--accent)}
+
+  .goals{background:#f8fafc;border:1px solid var(--line);border-radius:10px;padding:14px 18px;margin:14px 0}
+  .goals ol{margin-left:20px;font-size:14px}
+
+  .src a{color:var(--accent);text-decoration:none}
+  .src a:hover{text-decoration:underline}
+  .src li{margin:8px 0;font-size:14px}
+
+  footer{text-align:center;color:var(--sub);font-size:13px;margin-top:22px;padding:16px}
+
+  @media (max-width:720px){
+    .stats{grid-template-columns:repeat(2,1fr)}
+    body{padding:18px 10px}
+    .card,.lesson-body{padding-left:16px;padding-right:16px}
+    .lesson-head{padding:16px}
+  }
+  @media print{
+    body{background:#fff;padding:0;font-size:12px}
+    .card,.lesson,.stat{break-inside:avoid;border-color:#ccc}
+    header,.lesson-head{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    pre{font-size:11px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <h1>Python 四课学习地图</h1>
+    <div class="def">面向新闻学专业零基础学生的 4 × 45 分钟进阶路线：从跑通第一行代码，到做出一个能用于新闻文本分析的小作品。</div>
+    <div class="meta">共 4 课时 · 180 分钟课堂 + 每周 30–45 分钟课后练习 · 全程围绕同一份「校园新闻稿数据」展开</div>
+  </header>
+
+  <div class="stats">
+    <div class="stat"><b>4</b><span>课时，每课 45 分钟</span></div>
+    <div class="stat"><b>180</b><span>分钟课堂总时长</span></div>
+    <div class="stat"><b>4</b><span>每课一个可交付小产出</span></div>
+    <div class="stat"><b>1</b><span>贯穿始终的主线项目</span></div>
+  </div>
+
+  <div class="card">
+    <h2>① 学情分析与设计说明</h2>
+    <p><b>学习对象：</b>新闻学专业大二学生，无编程基础，日常以文字写作与采访编辑为主，数学与英文基础中等。</p>
+    <p><b>课时约束：</b>总时长仅 180 分钟。这意味着本课程<b>不可能</b>覆盖 Python 全部基础，必须做减法——只保留与新闻工作直接相关、且能在 45 分钟内讲清练会的部分。</p>
+
+    <h3>三条设计原则</h3>
+    <ol>
+      <li><b>场景真实</b>：所有示例、练习、作业的数据都是「校园新闻稿」——标题、作者、字数、正文。不出现「计算圆的面积」这类与专业无关的抽象例子。</li>
+      <li><b>一课一技能</b>：每节课只增加一类新能力（起步 → 组织 → 读数据 → 出作品），新课不引入超过 5 个新语法点，避免信息过载。</li>
+      <li><b>每课有产出</b>：下课时必须能带走一个「看得见的东西」——一段能跑的代码、一张打印出来的清单、一个统计结果、一张图。有产出才有正反馈。</li>
+    </ol>
+
+    <h3>主线设定</h3>
+    <p>四节课共用同一份数据：<code>articles.csv</code>——一份包含若干条校园新闻稿记录的表（字段：标题 / 作者 / 字数 / 正文）。第 1 课手工造数据，第 2 课把它组织成结构，第 3 课从文件读进来统计，第 4 课对正文做词频分析与出图。四课结束，自然形成一份完整的数据新闻小作品。</p>
+
+    <div class="warn">
+      <b>关于本地图的适用范围：</b>若你已装过 Python、或课程目标是网络爬虫 / 网页开发，可相应调整——第 1 课环境搭建时间可压缩至 5 分钟，腾出的时间加在第 3、4 课的数据处理上。下文默认「零基础 + Windows 系统 + 目标是数据新闻方向」。
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>② 四课总览</h2>
+    <table>
+      <thead>
+        <tr><th style="width:78px">课次</th><th style="width:100px">主题</th><th>核心知识</th><th>课堂产出物</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="t">第 1 课</td><td><b>起步</b></td>
+          <td>环境搭建、<code>print</code>、变量、字符串、f-string、注释</td>
+          <td>一段能打印出「稿件信息卡片」的程序</td>
+        </tr>
+        <tr>
+          <td class="t">第 2 课</td><td><b>组织</b></td>
+          <td>列表 <code>list</code>、字典 <code>dict</code>、<code>for</code> 循环、<code>if</code> 判断</td>
+          <td>多条稿件信息的清单化批量输出</td>
+        </tr>
+        <tr>
+          <td class="t">第 3 课</td><td><b>读数据</b></td>
+          <td>文件读写、<code>utf-8</code> 编码、CSV 逐行解析、基础统计</td>
+          <td>稿件字数统计结果（总数 / 总量 / 平均 / 最高产作者）</td>
+        </tr>
+        <tr>
+          <td class="t">第 4 课</td><td><b>出作品</b></td>
+          <td>jieba 分词、词频统计与排序、matplotlib 柱状图、中文字体</td>
+          <td>高频词 Top10 表格 + 一张柱状图（可截图发朋友圈）</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <h2>③ 能力递进路径</h2>
+    <svg viewBox="0 0 680 356" width="100%" role="img" xmlns="http://www.w3.org/2000/svg">
+      <title>四课能力递进路径图</title>
+      <desc>第1课起步、第2课组织、第3课读数据、第4课出作品，每课对应一个可交付产出。</desc>
+      <defs>
+        <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </marker>
+      </defs>
+      <g>
+        <rect x="40" y="40" width="220" height="56" rx="12" fill="#E6F1FB" stroke="#185FA5" stroke-width="0.5"/>
+        <text x="60" y="62" fill="#0C447C" font-size="14" font-weight="500" dominant-baseline="central" font-family="system-ui,sans-serif">第 1 课 · 起步</text>
+        <text x="60" y="80" fill="#185FA5" font-size="12" font-weight="400" dominant-baseline="central" font-family="system-ui,sans-serif">环境 + 变量 + 字符串</text>
+      </g>
+      <g>
+        <rect x="40" y="120" width="220" height="56" rx="12" fill="#E6F1FB" stroke="#185FA5" stroke-width="0.5"/>
+        <text x="60" y="142" fill="#0C447C" font-size="14" font-weight="500" dominant-baseline="central" font-family="system-ui,sans-serif">第 2 课 · 组织</text>
+        <text x="60" y="160" fill="#185FA5" font-size="12" font-weight="400" dominant-baseline="central" font-family="system-ui,sans-serif">列表 + 字典 + 循环判断</text>
+      </g>
+      <g>
+        <rect x="40" y="200" width="220" height="56" rx="12" fill="#E1F5EE" stroke="#0F6E56" stroke-width="0.5"/>
+        <text x="60" y="222" fill="#085041" font-size="14" font-weight="500" dominant-baseline="central" font-family="system-ui,sans-serif">第 3 课 · 读数据</text>
+        <text x="60" y="240" fill="#0F6E56" font-size="12" font-weight="400" dominant-baseline="central" font-family="system-ui,sans-serif">读取文件 + CSV 表格统计</text>
+      </g>
+      <g>
+        <rect x="40" y="280" width="220" height="56" rx="12" fill="#E1F5EE" stroke="#0F6E56" stroke-width="0.5"/>
+        <text x="60" y="302" fill="#085041" font-size="14" font-weight="500" dominant-baseline="central" font-family="system-ui,sans-serif">第 4 课 · 出作品</text>
+        <text x="60" y="320" fill="#0F6E56" font-size="12" font-weight="400" dominant-baseline="central" font-family="system-ui,sans-serif">分词 + 词频 + 可视化</text>
+      </g>
+      <line x1="150" y1="98" x2="150" y2="118" stroke="#888780" stroke-width="1.5" marker-end="url(#ar)"/>
+      <line x1="150" y1="178" x2="150" y2="198" stroke="#888780" stroke-width="1.5" marker-end="url(#ar)"/>
+      <line x1="150" y1="258" x2="150" y2="278" stroke="#888780" stroke-width="1.5" marker-end="url(#ar)"/>
+      <text x="292" y="68" fill="#16202b" font-size="13" dominant-baseline="central" font-family="system-ui,sans-serif">跑通第一个程序，做出「稿件信息卡片」</text>
+      <text x="292" y="148" fill="#16202b" font-size="13" dominant-baseline="central" font-family="system-ui,sans-serif">把多条稿件信息存进列表与字典，批量打印</text>
+      <text x="292" y="228" fill="#16202b" font-size="13" dominant-baseline="central" font-family="system-ui,sans-serif">读入真实 CSV，算出总字数与最高产作者</text>
+      <text x="292" y="308" fill="#16202b" font-size="13" dominant-baseline="central" font-family="system-ui,sans-serif">做词频 Top10 + 一张柱状图，形成小作品</text>
+    </svg>
+    <p style="font-size:13px;color:var(--sub)">前两课打地基（蓝色），后两课做应用（绿色）。若时间紧张，第 1、2 课可以合并压缩，但第 3、4 课不建议拆开——它们构成完整的「读入 → 分析 → 呈现」链条。</p>
+  </div>
+
+  <!-- ============ 第 1 课 ============ -->
+  <div class="lesson">
+    <div class="lesson-head">
+      <div class="no">LESSON 01 / 45 MIN</div>
+      <h2>让电脑听懂话：环境搭建与数据的基本单位</h2>
+      <div class="sub">关键词：跑通、变量、字符串</div>
+    </div>
+    <div class="lesson-body">
+
+      <div class="info">
+        <div>⏱ 时长 <b>45 分钟</b></div>
+        <div>📌 先修 <b>无</b></div>
+        <div>🎁 产出 <b>稿件信息卡片程序</b></div>
+        <div>🏠 课后 <b>30 分钟</b></div>
+      </div>
+
+      <h3>学习目标</h3>
+      <div class="goals">
+        <ol>
+          <li>能独立完成 Python 安装与代码编辑器配置，成功运行 <code>print("你好，新闻")</code>。</li>
+          <li>能说出变量是什么，并正确定义字符串、整数两类变量。</li>
+          <li>能用 f-string 把多个变量拼成一句通顺的中文句子。</li>
+          <li>遇到报错时，能读懂错误信息的最后一行，判断是拼写问题还是符号问题。</li>
+        </ol>
+      </div>
+
+      <h3>45 分钟时间轴</h3>
+      <table>
+        <thead><tr><th style="width:88px">时间</th><th style="width:200px">环节</th><th>内容与动作</th></tr></thead>
+        <tbody>
+          <tr><td class="t">0–5′</td><td>开场：为什么新闻人要学编程</td><td>看一两个数据新闻案例（如两会报道中的代表发言词频、疫情数据的图表报道），明确「不是要当程序员，是要多一件工具」。</td></tr>
+          <tr><td class="t">5–15′</td><td>环境搭建</td><td>安装 Python（勾选 Add to PATH）+ 安装 VS Code；新建 <code>lesson1.py</code>，运行第一行代码。遇到问题当场解决。</td></tr>
+          <tr><td class="t">15–27′</td><td>变量与数据类型</td><td>变量 = 贴了标签的盒子。字符串 <code>'...'</code>、整数 <code>1200</code>、用 <code>type()</code> 查看类型。</td></tr>
+          <tr><td class="t">27–38′</td><td>字符串操作与 f-string</td><td><code>len()</code> 数长度、<code>+</code> 拼接、<code>.replace()</code> 替换、f-string 插值。</td></tr>
+          <tr><td class="t">38–45′</td><td>动手：稿件信息卡片</td><td>写出并运行下面的卡片程序，改成自己的信息。</td></tr>
+        </tbody>
+      </table>
+
+      <h3>核心知识与示范代码</h3>
+      <h4>1. 第一行代码与注释</h4>
+      <pre><code><span class="cmt"># 井号后面是注释，写给人看的，电脑不执行</span>
+print("你好，新闻学")</code></pre>
+
+      <h4>2. 变量与数据类型</h4>
+      <pre><code>name = "马旭英"          <span class="cmt"># 字符串 str，要加引号</span>
+major = "新闻学"         <span class="cmt"># 字符串</span>
+word_count = 1200       <span class="cmt"># 整数 int，不加引号</span>
+
+print(type(name))       <span class="cmt"># 输出 &lt;class 'str'&gt;</span>
+print(type(word_count)) <span class="cmt"># 输出 &lt;class 'int'&gt;</span></code></pre>
+
+      <h4>3. 字符串的常用操作</h4>
+      <pre><code>title = "  校园图书馆延长开放时间  "
+
+print(len(title))              <span class="cmt"># 数出总字符数（含空格）</span>
+print(title.strip())           <span class="cmt"># 去掉首尾空格</span>
+print(title.replace(" ", ""))  <span class="cmt"># 把所有空格替换掉</span>
+print("新闻稿：" + title.strip())  <span class="cmt"># 用加号拼接</span></code></pre>
+
+      <h4>4. f-string：把变量塞进句子里</h4>
+      <pre><code>title = "校园图书馆延长开放时间"
+author = "李雯"
+words = 1350
+
+<span class="cmt"># 在字符串前加 f，用花括号放变量</span>
+print(f"《{title}》由 {author} 采写，共 {words} 字。")</code></pre>
+
+      <h3>课堂动手任务：稿件信息卡片</h3>
+      <p>模仿下面的结构，写一个属于你自己的稿件信息卡片，至少包含 4 行信息：</p>
+      <pre><code>title = "校园图书馆延长开放时间"
+author = "李雯"
+words = 1350
+
+print("=" * 32)
+print("稿 件 信 息 卡 片")
+print("=" * 32)
+print(f"标题：{title}")
+print(f"作者：{author}")
+print(f"字数：{words} 字")
+print("=" * 32)</code></pre>
+      <p><code>"=" * 32</code> 是把等号重复 32 次，用来自动画分隔线——这是新手也能立刻用上的小技巧。</p>
+
+      <h3>常见错误与排错</h3>
+      <table>
+        <thead><tr><th style="width:190px">报错信息</th><th>真实原因</th><th>怎么改</th></tr></thead>
+        <tbody>
+          <tr><td><code>SyntaxError</code></td><td>用了中文引号「」“”或中文括号</td><td>切换到英文输入法，只使用 <code>"</code> 和 <code>()</code></td></tr>
+          <tr><td><code>NameError: name 'Title' is not defined</code></td><td>变量名大小写不一致</td><td>Python 区分大小写，<code>Title</code> 和 <code>title</code> 是两个东西</td></tr>
+          <tr><td><code>IndentationError</code></td><td>行首多了或少了空格</td><td>同级代码左对齐，不要用空格手动对齐</td></tr>
+          <tr><td>中文打印成乱码</td><td>文件编码不是 UTF-8</td><td>VS Code 右下角切换为 UTF-8</td></tr>
+        </tbody>
+      </table>
+
+      <div class="warn"><b>排错心法：</b>看报错的<b>最后一行</b>——它通常直接告诉你错误类型。再看它上面一行，会指出出错的行号。90% 的初学错误都出在「中文标点、大小写、缩进、引号不配对」这四件事上。</div>
+
+      <h3>课后作业（约 30 分钟）</h3>
+      <ul>
+        <li>把卡片程序改成自己的信息：姓名、专业、一篇你最满意的稿件标题。</li>
+        <li>增加一行，用 <code>len()</code> 自动算出标题有几个字并打印出来。</li>
+        <li>预习：想一想「如果我有 20 条稿件要打印，难道要写 20 遍 print 吗？」——下节课回答。</li>
+      </ul>
+
+      <h3>过关清单</h3>
+      <ul class="check">
+        <li><input type="checkbox"><span>我能独立运行一段 Python 代码并看到输出</span></li>
+        <li><input type="checkbox"><span>我能说出字符串和整数在用引号上的区别</span></li>
+        <li><input type="checkbox"><span>我能用 f-string 拼出一句含 3 个变量的句子</span></li>
+        <li><input type="checkbox"><span>看到红色报错时，我知道先看最后一行</span></li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- ============ 第 2 课 ============ -->
+  <div class="lesson">
+    <div class="lesson-head">
+      <div class="no">LESSON 02 / 45 MIN</div>
+      <h2>学会整理：列表、字典与批量处理</h2>
+      <div class="sub">关键词：装起来、重复做、做判断</div>
+    </div>
+    <div class="lesson-body">
+
+      <div class="info">
+        <div>⏱ 时长 <b>45 分钟</b></div>
+        <div>📌 先修 <b>第 1 课</b></div>
+        <div>🎁 产出 <b>稿件清单批量输出</b></div>
+        <div>🏠 课后 <b>40 分钟</b></div>
+      </div>
+
+      <h3>学习目标</h3>
+      <div class="goals">
+        <ol>
+          <li>能创建列表和字典，并说出两者各自适合装什么信息。</li>
+          <li>能用索引取出指定元素，并理解「下标从 0 开始」。</li>
+          <li>会用 <code>for</code> 循环遍历一批数据，用 <code>if</code> 判断筛选出符合条件的数据。</li>
+          <li>能把多条稿件信息组织成「列表套字典」结构并整齐打印。</li>
+        </ol>
+      </div>
+
+      <h3>45 分钟时间轴</h3>
+      <table>
+        <thead><tr><th style="width:88px">时间</th><th style="width:200px">环节</th><th>内容与动作</th></tr></thead>
+        <tbody>
+          <tr><td class="t">0–4′</td><td>回顾与作业点评</td><td>展示 1–2 份信息卡片作业，回答上节课留的问题。</td></tr>
+          <tr><td class="t">4–14′</td><td>列表 list</td><td>一个变量装一串数据；索引、切片、<code>append</code>、<code>len</code>。</td></tr>
+          <tr><td class="t">14–24′</td><td>字典 dict</td><td>键值对，给一条稿件建「档案卡」。</td></tr>
+          <tr><td class="t">24–38′</td><td>for 循环 + if 判断</td><td>批量打印所有稿件；只打印字数超过 1000 的稿。</td></tr>
+          <tr><td class="t">38–45′</td><td>动手：稿件清单</td><td>列表套字典，循环输出成一张整齐的清单。</td></tr>
+        </tbody>
+      </table>
+
+      <h3>核心知识与示范代码</h3>
+      <h4>1. 列表：一个变量装一串</h4>
+      <pre><code>titles = ["图书馆延长开放时间", "食堂新菜品探访", "考研自习室调查"]
+
+print(titles[0])       <span class="cmt"># 第一个元素，下标从 0 开始</span>
+print(titles[-1])      <span class="cmt"># 最后一个元素</span>
+print(len(titles))     <span class="cmt"># 一共几个</span>
+
+titles.append("校运会开幕式")   <span class="cmt"># 往末尾追加一个</span>
+print(titles)</code></pre>
+
+      <h4>2. 字典：给一件事建档案</h4>
+      <pre><code>article = {
+    "title": "校园图书馆延长开放时间",
+    "author": "李雯",
+    "words": 1350,
+}
+
+print(article["title"])        <span class="cmt"># 用键取值</span>
+print(article["words"])</code></pre>
+
+      <h4>3. 列表套字典：最常用的数据组织方式</h4>
+      <pre><code>articles = [
+    {"title": "校园图书馆延长开放时间", "author": "李雯", "words": 1350},
+    {"title": "食堂新菜品上线首日探访", "author": "王浩", "words": 880},
+    {"title": "考研自习室座位紧张调查", "author": "李雯", "words": 2100},
+]</code></pre>
+
+      <h4>4. for 循环：重复的事交给电脑</h4>
+      <pre><code>for a in articles:
+    print(a["author"], "|", a["title"], "|", a["words"], "字")</code></pre>
+
+      <h4>5. if 判断：只留下符合条件的</h4>
+      <pre><code>for a in articles:
+    if a["words"] &gt; 1000:
+        print("长稿提醒：", a["title"], a["words"], "字")
+    else:
+        print("短稿：", a["title"])</code></pre>
+
+      <h3>课堂动手任务：稿件清单</h3>
+      <p>把上面的 <code>articles</code> 数据，用循环输出成下面这样的整齐表格：</p>
+      <pre><code>序号  作者   字数    标题
+1     李雯   1350   校园图书馆延长开放时间
+2     王浩    880   食堂新菜品上线首日探访
+3     李雯   2100   考研自习室座位紧张调查</code></pre>
+      <p><b>提示：</b>用 <code>enumerate(articles, 1)</code> 可以同时拿到序号和内容：</p>
+      <pre><code>for i, a in enumerate(articles, 1):
+    print(i, "   ", a["author"], "  ", a["words"], "  ", a["title"])</code></pre>
+
+      <h3>常见错误与排错</h3>
+      <table>
+        <thead><tr><th style="width:190px">报错信息</th><th>真实原因</th><th>怎么改</th></tr></thead>
+        <tbody>
+          <tr><td><code>IndexError: list index out of range</code></td><td>下标超出了范围</td><td>3 个元素的列表最大下标是 2，不是 3</td></tr>
+          <tr><td><code>KeyError: 'author'</code></td><td>字典里没有这个键</td><td>检查拼写，确认键名和定义时完全一致</td></tr>
+          <tr><td><code>IndentationError</code></td><td>for 或 if 下面的代码没缩进</td><td>冒号后面换行必须缩进 4 个空格</td></tr>
+          <tr><td><code>TypeError: can only concatenate str...to int</code></td><td>字符串和数字直接相加</td><td>用 f-string 或 <code>str(数字)</code> 转换</td></tr>
+        </tbody>
+      </table>
+
+      <div class="warn"><b>最容易忽略的一点：</b>冒号 <code>:</code> 和缩进是 Python 的语法，不是排版习惯。看到 <code>for</code>、<code>if</code>、<code>else</code> 结尾，就必须有冒号；下一行必须缩进。这两条守住，一半的报错都不会出现。</div>
+
+      <h3>课后作业（约 40 分钟）</h3>
+      <ul>
+        <li>建立你自己的选题清单，至少 8 条，每条包含：标题、采访对象、预计字数。</li>
+        <li>用循环打印出「预计字数超过 1500 字」的重头选题。</li>
+        <li>思考：「如果清单里有 200 条，我还会手打进去吗？」——引出下节课的文件读取。</li>
+      </ul>
+
+      <h3>过关清单</h3>
+      <ul class="check">
+        <li><input type="checkbox"><span>我能解释列表和字典的区别，并说出各自适合的场景</span></li>
+        <li><input type="checkbox"><span>我知道列表下标从 0 开始，并能取出任意一个元素</span></li>
+        <li><input type="checkbox"><span>我能写出一个 for 循环遍历列表</span></li>
+        <li><input type="checkbox"><span>我能在循环里用 if 筛选出符合条件的记录</span></li>
+        <li><input type="checkbox"><span>我知道冒号后必须缩进，并能一眼看出缩进错误</span></li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- ============ 第 3 课 ============ -->
+  <div class="lesson">
+    <div class="lesson-head">
+      <div class="no">LESSON 03 / 45 MIN</div>
+      <h2>读进真实数据：文件与表格统计</h2>
+      <div class="sub">关键词：打开文件、编码、逐行解析、算出来</div>
+    </div>
+    <div class="lesson-body">
+
+      <div class="info">
+        <div>⏱ 时长 <b>45 分钟</b></div>
+        <div>📌 先修 <b>第 1–2 课</b></div>
+        <div>🎁 产出 <b>稿件字数统计结果</b></div>
+        <div>🏠 课后 <b>45 分钟</b></div>
+      </div>
+
+      <h3>学习目标</h3>
+      <div class="goals">
+        <ol>
+          <li>能用 <code>with open()</code> 正确读取一个文本文件，并处理中文编码问题。</li>
+          <li>能理解 CSV 的本质是「用逗号分隔的纯文本表格」，并逐行拆解出字段。</li>
+          <li>能用循环累加，算出总字数、平均字数，并找出字数最多的一篇稿子。</li>
+          <li>能看懂并修改文件路径，知道相对路径和绝对路径的区别。</li>
+        </ol>
+      </div>
+
+      <h3>45 分钟时间轴</h3>
+      <table>
+        <thead><tr><th style="width:88px">时间</th><th style="width:200px">环节</th><th>内容与动作</th></tr></thead>
+        <tbody>
+          <tr><td class="t">0–4′</td><td>回顾与问题引出</td><td>200 条数据手打不现实 → 数据应该存在文件里。</td></tr>
+          <tr><td class="t">4–16′</td><td>文件读取基础</td><td><code>open</code> / <code>with open</code>、<code>encoding="utf-8"</code>、<code>readlines()</code>、行尾的 <code>\n</code>。</td></tr>
+          <tr><td class="t">16–30′</td><td>CSV 表格解析</td><td>用记事本/Excel 准备 <code>articles.csv</code>，逐行 <code>split(",")</code> 拆字段。</td></tr>
+          <tr><td class="t">30–42′</td><td>基础统计</td><td>稿件总数、总字数、平均字数、最高产作者。</td></tr>
+          <tr><td class="t">42–45′</td><td>小结与作业</td><td>预告：下节课把这些数字变成一张图。</td></tr>
+        </tbody>
+      </table>
+
+      <h3>核心知识与示范代码</h3>
+      <h4>1. 先准备数据文件</h4>
+      <p>用记事本或 Excel 新建 <code>articles.csv</code>，与你的 <code>.py</code> 文件放在<b>同一个文件夹</b>，内容如下（第一行是表头）：</p>
+      <pre><code>title,author,words
+校园图书馆延长开放时间,李雯,1350
+食堂新菜品上线首日探访,王浩,880
+考研自习室座位紧张调查,李雯,2100
+校运会开幕式侧记,张宇,1650</code></pre>
+      <div class="warn"><b>保存要点：</b>用 Excel 保存时选择「CSV UTF-8（逗号分隔）」，否则中文会变乱码。如果用记事本保存，编码选 UTF-8。</div>
+
+      <h4>2. 读取文件</h4>
+      <pre><code><span class="cmt"># with 会在用完后自动关闭文件，推荐写法</span>
+with open("articles.csv", encoding="utf-8") as f:
+    lines = f.readlines()
+
+print("一共读到", len(lines), "行")</code></pre>
+
+      <h4>3. 逐行拆解成字段</h4>
+      <pre><code>with open("articles.csv", encoding="utf-8") as f:
+    lines = f.readlines()
+
+header = lines[0].strip()          <span class="cmt"># 第一行是表头，先拿出来</span>
+rows = []
+
+for line in lines[1:]:             <span class="cmt"># 从第二行开始处理</span>
+    parts = line.strip().split(",")
+    rows.append(parts)
+
+print(rows[0])   <span class="cmt"># ['校园图书馆延长开放时间', '李雯', '1350']</span></code></pre>
+
+      <h4>4. 基础统计</h4>
+      <pre><code>total = 0
+for r in rows:
+    total = total + int(r[2])      <span class="cmt"># 读进来是文字，要转成整数</span>
+
+print("稿件总数：", len(rows), "篇")
+print("总字数：", total, "字")
+print("平均字数：", round(total / len(rows)), "字")</code></pre>
+
+      <h4>5. 找最高产作者与最长稿</h4>
+      <pre><code>count_by_author = {}
+for r in rows:
+    author = r[1]
+    count_by_author[author] = count_by_author.get(author, 0) + 1
+print("每位作者的稿件数：", count_by_author)
+
+longest = rows[0]
+for r in rows:
+    if int(r[2]) &gt; int(longest[2]):
+        longest = r
+print("最长的一篇：", longest[0], longest[2], "字")</code></pre>
+
+      <h3>课堂动手任务：一句话数据简报</h3>
+      <p>把上面的统计结果，用 f-string 输出成一段可以直接放在报道开头的「数据简报」：</p>
+      <pre><code>print(f"本次统计共收录 {len(rows)} 篇稿件，"
+      f"合计 {total} 字，平均每篇 {round(total / len(rows))} 字。"
+      f"其中最长的一篇为《{longest[0]}》，共 {longest[2]} 字。")</code></pre>
+
+      <h3>常见错误与排错</h3>
+      <table>
+        <thead><tr><th style="width:190px">报错信息</th><th>真实原因</th><th>怎么改</th></tr></thead>
+        <tbody>
+          <tr><td><code>FileNotFoundError</code></td><td>路径不对或文件不在同一文件夹</td><td>确认 csv 与 py 文件同目录；用 <code>import os; print(os.getcwd())</code> 查看当前工作目录</td></tr>
+          <tr><td><code>UnicodeDecodeError</code></td><td>文件编码不是 UTF-8</td><td>加上 <code>encoding="utf-8"</code>，或转存为 UTF-8 格式</td></tr>
+          <tr><td>中文显示成 <code>\ufeff</code></td><td>Excel 保存的 UTF-8 带 BOM</td><td>把 <code>encoding</code> 改为 <code>"utf-8-sig"</code></td></tr>
+          <tr><td><code>ValueError: invalid literal for int()</code></td><td>把表头行也拿来转数字了</td><td>用 <code>lines[1:]</code> 跳过第一行表头</td></tr>
+          <tr><td>统计数字多出几位</td><td>行尾 <code>\n</code> 没清除导致解析异常</td><td>解析前先 <code>.strip()</code></td></tr>
+        </tbody>
+      </table>
+
+      <h3>课后作业（约 45 分钟）</h3>
+      <ul>
+        <li>把 csv 扩到 15 条以上，可以是真实存在的校园媒体报道统计。</li>
+        <li>增加一个统计：算出「稿件字数最多的那位作者」，而不是最长的那篇稿。</li>
+        <li>挑战题：统计字数超过 1000 字的稿件占比，并打印成百分比。</li>
+      </ul>
+
+      <h3>过关清单</h3>
+      <ul class="check">
+        <li><input type="checkbox"><span>我能独立写出 <code>with open(...) as f</code> 并读到文件内容</span></li>
+        <li><input type="checkbox"><span>我知道中文字符要指定 <code>utf-8</code> 编码</span></li>
+        <li><input type="checkbox"><span>我能把一行 CSV 拆成多个字段并取用其中一个</span></li>
+        <li><input type="checkbox"><span>我知道从文件读出来的是字符串，算数前要转成数字</span></li>
+        <li><input type="checkbox"><span>我能算出总数、平均值，并找出最大值所在的那条记录</span></li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- ============ 第 4 课 ============ -->
+  <div class="lesson l4">
+    <div class="lesson-head">
+      <div class="no">LESSON 04 / 45 MIN</div>
+      <h2>做出一个作品：文本分析与可视化</h2>
+      <div class="sub">关键词：分词、词频、出图</div>
+    </div>
+    <div class="lesson-body">
+
+      <div class="info">
+        <div>⏱ 时长 <b>45 分钟</b></div>
+        <div>📌 先修 <b>第 1–3 课</b></div>
+        <div>🎁 产出 <b>词频表 + 柱状图</b></div>
+        <div>🏠 课后 <b>45 分钟</b></div>
+      </div>
+
+      <h3>学习目标</h3>
+      <div class="goals">
+        <ol>
+          <li>能安装并使用第三方库 jieba，把一段中文新闻稿切成词。</li>
+          <li>能用字典统计词频，并按出现次数从高到低排序，取出 Top10。</li>
+          <li>能用 matplotlib 画出一张柱状图并保存为图片文件。</li>
+          <li>能说出「无意义高频词」的概念，并做最简单的停用词过滤。</li>
+        </ol>
+      </div>
+
+      <h3>45 分钟时间轴</h3>
+      <table>
+        <thead><tr><th style="width:88px">时间</th><th style="width:200px">环节</th><th>内容与动作</th></tr></thead>
+        <tbody>
+          <tr><td class="t">0–5′</td><td>回顾与项目说明</td><td>明确目标：把一篇文章变成一张图，这就是数据新闻的最小单元。</td></tr>
+          <tr><td class="t">5–10′</td><td>安装第三方库</td><td><code>pip install jieba matplotlib</code>，讲清「库 = 别人写好的工具箱」。</td></tr>
+          <tr><td class="t">10–22′</td><td>分词与词频统计</td><td>jieba 切词 → 字典计数 → 排序取 Top10。</td></tr>
+          <tr><td class="t">22–36′</td><td>画柱状图</td><td>matplotlib 出图，处理中文字体显示为方块的问题。</td></tr>
+          <tr><td class="t">36–42′</td><td>作品完善</td><td>保存图片、加标题、截图发群展示。</td></tr>
+          <tr><td class="t">42–45′</td><td>四课回顾与下一步</td><td>串一遍知识地图；给出继续自学的三条路线。</td></tr>
+        </tbody>
+      </table>
+
+      <h3>核心知识与示范代码</h3>
+      <h4>1. 分词：让电脑知道中文词在哪断</h4>
+      <pre><code>import jieba
+
+text = "校园图书馆延长开放时间后，学生的自习需求明显增加，图书馆方面表示将增加自习座位。"
+
+words = jieba.lcut(text)
+print(words)</code></pre>
+
+      <h4>2. 词频统计：字典 + 循环计数</h4>
+      <pre><code><span class="cmt"># 准备一段更长的正文 text（可以是第 3 课的稿件正文合并）</span>
+words = jieba.lcut(text)
+
+stopwords = ["的", "了", "是", "在", "和", "我", "们", "有", "也", "就", "都"]
+count = {}
+
+for w in words:
+    w = w.strip()
+    if len(w) &lt; 2:          <span class="cmt"># 过滤掉单字，通常是虚词</span>
+        continue
+    if w in stopwords:       <span class="cmt"># 过滤掉无意义高频词</span>
+        continue
+    count[w] = count.get(w, 0) + 1
+
+print(count)</code></pre>
+
+      <h4>3. 排序并取 Top10</h4>
+      <pre><code><span class="cmt"># 这行排序代码可以当模板记住：按第 2 项（次数）从大到小排</span>
+result = sorted(count.items(), key=lambda x: x[1], reverse=True)
+
+top10 = result[:10]
+for w, n in top10:
+    print(w, n)</code></pre>
+
+      <h4>4. 画柱状图</h4>
+      <pre><code>import matplotlib.pyplot as plt
+
+<span class="cmt"># 关键一行：解决中文显示成方块的问题（Windows 用 SimHei）</span>
+plt.rcParams["font.sans-serif"] = ["SimHei"]
+plt.rcParams["axes.unicode_minus"] = False
+
+names = [x[0] for x in top10]
+nums  = [x[1] for x in top10]
+
+plt.figure(figsize=(9, 5))
+plt.bar(names, nums, color="#306998")
+plt.title("新闻稿高频词 Top10")
+plt.xlabel("词语")
+plt.ylabel("出现次数")
+plt.xticks(rotation=35)
+plt.tight_layout()
+plt.savefig("word_freq.png", dpi=150)   <span class="cmt"># 保存成图片文件</span>
+plt.show()</code></pre>
+
+      <h3>课堂动手任务：完成你的第一张数据图</h3>
+      <ol>
+        <li>用第 3 课的 csv，把几篇稿件正文粘贴合并成一段 <code>text</code>（或直接复制一段新闻稿）。</li>
+        <li>跑通分词与词频统计，得到 Top10 词表。</li>
+        <li>画出柱状图并保存为 <code>word_freq.png</code>，检查是否有一个字都显示不出来的方块。</li>
+        <li>把图发到课程群里，写上「你观察到什么」——这是数据新闻的起点。</li>
+      </ol>
+
+      <h3>常见错误与排错</h3>
+      <table>
+        <thead><tr><th style="width:190px">报错信息</th><th>真实原因</th><th>怎么改</th></tr></thead>
+        <tbody>
+          <tr><td><code>ModuleNotFoundError: No module named 'jieba'</code></td><td>库没装，或装到了别的 Python 环境</td><td>在终端执行 <code>pip install jieba</code>；仍失败则用 <code>python -m pip install jieba</code></td></tr>
+          <tr><td>图中文字全是方块</td><td>matplotlib 默认字体不支持中文</td><td>加入 <code>plt.rcParams["font.sans-serif"] = ["SimHei"]</code></td></tr>
+          <tr><td>图片保存出来是空白</td><td><code>savefig</code> 写在了 <code>show()</code> 之后</td><td>把保存语句放在 <code>plt.show()</code> <b>之前</b></td></tr>
+          <tr><td>pip 下载超时</td><td>默认源访问慢</td><td>加国内镜像：<code>pip install jieba -i https://pypi.tuna.tsinghua.edu.cn/simple</code></td></tr>
+          <tr><td>词频里全是「的、了、是」</td><td>没做停用词过滤</td><td>建立 stopwords 列表，或只保留长度 ≥ 2 的词</td></tr>
+        </tbody>
+      </table>
+
+      <h3>课后作业（约 45 分钟）</h3>
+      <ul>
+        <li>找一篇真实的新闻稿（可复制公开报道文本），做一次完整的词频分析。</li>
+        <li>扩充停用词表，让 Top10 更有信息量，把过滤前后的两张图做对比。</li>
+        <li>给图加上一句你自己的解读文字——「高频词 X 说明报道的关注点是……」。</li>
+      </ul>
+
+      <h3>过关清单</h3>
+      <ul class="check">
+        <li><input type="checkbox"><span>我能安装并使用一个第三方库</span></li>
+        <li><input type="checkbox"><span>我能用字典统计词频并按次数排序</span></li>
+        <li><input type="checkbox"><span>我能画出一张带中文标题的柱状图并保存为图片</span></li>
+        <li><input type="checkbox"><span>我知道为什么要过滤停用词，并能举例说明</span></li>
+        <li><input type="checkbox"><span>我能对一张图说出自己的解读，而不只是「很好看」</span></li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>④ 结课作品与验收标准</h2>
+    <p><b>结课作品：</b>一份《校园新闻文本分析报告》，包含下面四项，形式不限（HTML / Word / Markdown 均可）。</p>
+    <table>
+      <thead><tr><th style="width:130px">组成部分</th><th>要求</th><th style="width:100px">对应课次</th></tr></thead>
+      <tbody>
+        <tr><td><b>数据说明</b></td><td>说明数据来源、条数、字段含义，以及你是怎么整理的</td><td class="t">第 1–3 课</td></tr>
+        <tr><td><b>基础统计</b></td><td>稿件总数、总字数、平均字数、最高产作者，并写成一段数据简报</td><td class="t">第 3 课</td></tr>
+        <tr><td><b>词频分析</b></td><td>Top10 高频词表，说明你过滤了哪些停用词、为什么</td><td class="t">第 4 课</td></tr>
+        <tr><td><b>可视化图表</b></td><td>一张柱状图（或词云），带中文标题、坐标轴含义、数据来源说明</td><td class="t">第 4 课</td></tr>
+      </tbody>
+    </table>
+
+    <h3>评分维度（各 25 分）</h3>
+    <ul>
+      <li><b>代码能跑通</b>：把代码给别人，在别人电脑上也能出结果（说明数据文件路径写对了）。</li>
+      <li><b>数据真实</b>：用的是真实稿件而不是随手编的数字，字段完整。</li>
+      <li><b>图表可读</b>：标题、坐标轴、单位齐全，中文不乱码，不用放大镜也能看清。</li>
+      <li><b>解读有观点</b>：从数据中看出了什么，而不只是把图贴上去。</li>
+    </ul>
+    <div class="warn"><b>加分项：</b>在报告中写一节「我踩过的坑」——记录至少两个报错和你的解决过程。这份记录比结果本身更能证明你真的学会了。</div>
+  </div>
+
+  <div class="card">
+    <h2>⑤ 四课知识速查表</h2>
+    <p style="font-size:13px;color:var(--sub)">建议打印这一页贴在电脑旁，写代码时随时对照。</p>
+    <table>
+      <thead><tr><th style="width:110px">我要做什么</th><th style="width:150px">写法模板</th><th>说明</th></tr></thead>
+      <tbody>
+        <tr><td>输出内容</td><td><code>print("内容")</code></td><td>括号里放要显示的东西</td></tr>
+        <tr><td>存入一个值</td><td><code>x = 1200</code></td><td>等号是「赋值」，不是数学上的等于</td></tr>
+        <tr><td>拼一句话</td><td><code>f"{a} 和 {b}"</code></td><td>引号前必须有 f，变量放花括号里</td></tr>
+        <tr><td>数个数 / 长度</td><td><code>len(x)</code></td><td>对字符串返回字符数，对列表返回元素个数</td></tr>
+        <tr><td>建一个列表</td><td><code>xs = [1, 2, 3]</code></td><td>方括号，逗号分隔，下标从 0 开始</td></tr>
+        <tr><td>建一个字典</td><td><code>d = {"k": "v"}</code></td><td>花括号，键值对，用键取值 <code>d["k"]</code></td></tr>
+        <tr><td>重复做某事</td><td><code>for x in xs:</code></td><td>冒号结尾，下一行缩进</td></tr>
+        <tr><td>做判断</td><td><code>if 条件:</code> / <code>else:</code></td><td>冒号结尾，缩进对齐</td></tr>
+        <tr><td>读文件</td><td><code>with open("a.csv", encoding="utf-8") as f:</code></td><td>中文文件必须写 encoding</td></tr>
+        <tr><td>拆一行数据</td><td><code>line.strip().split(",")</code></td><td>先去首尾空白，再按逗号切分</td></tr>
+        <tr><td>文字转数字</td><td><code>int("1350")</code></td><td>从文件读出来的都是字符串</td></tr>
+        <tr><td>字典计数</td><td><code>d[k] = d.get(k, 0) + 1</code></td><td>统计词频、篇数都用这句</td></tr>
+        <tr><td>从大到小排</td><td><code>sorted(d.items(), key=lambda x: x[1], reverse=True)</code></td><td>牢记模板，按值排序</td></tr>
+        <tr><td>装一个库</td><td><code>pip install 库名</code></td><td>在终端执行，不是写在代码里</td></tr>
+        <tr><td>画柱状图</td><td><code>plt.bar(names, nums)</code></td><td>先设中文字体，再保存，最后 show</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <h2>⑥ 学习资源</h2>
+    <ul class="src">
+      <li><a href="https://docs.python.org/zh-cn/3/tutorial/" target="_blank" rel="noopener">Python 官方中文教程</a> — 官方入门文档，查语法最权威，第 3–5 章对应本课程第 1–2 课内容。</li>
+      <li><a href="https://www.runoob.com/python3/python3-tutorial.html" target="_blank" rel="noopener">菜鸟教程 Python3</a> — 中文速查，适合「忘了某个写法怎么拼」时快速查。</li>
+      <li><a href="https://github.com/fxsjy/jieba" target="_blank" rel="noopener">jieba 中文分词 GitHub 仓库</a> — 第 4 课使用的分词库，含完整用法示例。</li>
+      <li><a href="https://matplotlib.org/stable/gallery/index.html" target="_blank" rel="noopener">Matplotlib 官方图表示例库</a> — 想要更漂亮的图时，来这里抄例子改数据。</li>
+      <li><a href="https://pandas.pydata.org/docs/user_guide/10min.html" target="_blank" rel="noopener">pandas 十分钟入门</a> — 结课后的下一步：用 pandas 替代手写循环做表格统计。</li>
+      <li><a href="https://datawrapper.de/" target="_blank" rel="noopener">Datawrapper</a> — 新闻编辑室常用的图表工具，可对照它的成品理解「什么叫图表可读」。</li>
+    </ul>
+    <p style="font-size:13px;color:var(--sub);margin-top:10px">说明：以上链接为公开官方地址。学习时优先看官方文档，中文博客内容常有版本滞后。</p>
+  </div>
+
+  <div class="card">
+    <h2>⑦ 常见问题</h2>
+    <h3>Q1：课上都听懂了，一合上书就写不出来怎么办？</h3>
+    <p>正常现象。编程不是知识记忆，是肌肉记忆。办法只有一个：<b>合上示例，照着速查表自己重写一遍</b>。写不出来就打开看一眼，然后关掉再写，重复三次基本就记住了。</p>
+
+    <h3>Q2：四节课太短，学完我算入门了吗？</h3>
+    <p>算「知道 Python 能干什么、会写小脚本」的程度，还不能算熟练。但你已经跨过了最难的一道坎——第 1 课的环境配置。接下来按需学习即可：想做数据新闻就先深入 pandas，想做内容抓取再学 requests 与解析库。</p>
+
+    <h3>Q3：装库总是失败怎么办？</h3>
+    <p>按顺序排查：① 命令是 <code>pip install 库名</code>，写在终端而不是代码里；② 不行就换 <code>python -m pip install 库名</code>；③ 再不行加国内镜像源 <code>-i https://pypi.tuna.tsinghua.edu.cn/simple</code>；④ 仍失败，检查是不是同时装了多个 Python 版本。</p>
+
+    <h3>Q4：报错看不懂，怎么学着自己解决？</h3>
+    <p>三步走：<b>读最后一行</b>（错误类型）→ <b>看行号</b>（定位到代码）→ <b>搜索错误类型原文</b>。搜索时带上错误类型加「Python 中文」，通常第一个结果就有答案。不要直接把整段代码丢给搜索引擎，先自己缩小范围。</p>
+
+    <h3>Q5：学完这四课，下一步学什么？</h3>
+    <p>三条推荐路线，按兴趣选一条：<b>数据方向</b>——pandas + plotly，做更复杂的数据新闻；<b>抓取方向</b>——requests + BeautifulSoup，批量获取公开网页数据；<b>自动化方向</b>——openpyxl + python-docx，把写稿、排版、填表的重复劳动交给脚本。</p>
+  </div>
+
+  <footer>
+    Python 四课学习地图 · 面向新闻学专业零基础学生<br>
+    共 4 课时 / 180 分钟 · 建议每课后留出 30–45 分钟练习时间
+  </footer>
+
+</div>
+</body>
+</html>

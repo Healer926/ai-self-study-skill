@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>混淆矩阵 Confusion Matrix · AI 基础概念</title>
+<style>
+  :root{
+    --bg:#f7f8fa; --card:#ffffff; --ink:#1f2329; --sub:#5c6370;
+    --line:#e6e8eb; --accent:#3b6ef5; --accent-soft:#eaf0ff; --warn:#b8860b;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+        background:var(--bg);color:var(--ink);line-height:1.75;padding:32px 16px}
+  .wrap{max-width:880px;margin:0 auto}
+  header{background:var(--accent);color:#fff;border-radius:14px;padding:28px 28px;margin-bottom:22px}
+  header h1{font-size:26px;margin-bottom:8px}
+  header .def{font-size:15px;opacity:.95}
+  header .path{display:inline-block;margin-top:12px;font-size:12px;background:rgba(255,255,255,.18);
+        border-radius:999px;padding:3px 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;
+        padding:22px 24px;margin-bottom:16px}
+  .card h2{font-size:18px;color:var(--accent);margin-bottom:12px;
+        border-left:4px solid var(--accent);padding-left:10px}
+  .card h3{font-size:15px;margin:16px 0 8px}
+  ul,ol{margin-left:20px}
+  li{margin:6px 0}
+  .tag{display:inline-block;background:var(--accent-soft);color:var(--accent);
+        font-size:12px;padding:2px 10px;border-radius:999px;margin-right:6px}
+  .warn{background:#fff8e6;border:1px solid #f3e2b3;color:#7a5b00;
+        border-radius:10px;padding:12px 14px;font-size:14px}
+  .src a{color:var(--accent);text-decoration:none}
+  .src a:hover{text-decoration:underline}
+  .quiz b{color:var(--warn)}
+  table{border-collapse:collapse;width:100%;margin-top:12px}
+  th,td{border:1px solid var(--line);padding:9px 11px;text-align:left;font-size:14px;vertical-align:top}
+  th{background:var(--accent-soft)}
+  .quiz-opt{display:block;width:100%;text-align:left;margin:8px 0;padding:10px 14px;
+    border:1px solid var(--line);border-radius:10px;background:#fff;cursor:pointer;
+    font-size:14px;color:var(--ink);transition:.15s}
+  .quiz-opt:hover{border-color:var(--accent)}
+  .quiz-opt.correct{border-color:#2e9e5b;background:#eafaf0;color:#1c7a43}
+  .quiz-opt.wrong{border-color:#d9534f;background:#fdecea;color:#a9322b}
+  .feedback{margin-top:8px;font-size:14px;padding:10px 12px;border-radius:10px;display:none}
+  .feedback.show{display:block}
+  .feedback.ok{background:#eafaf0;border:1px solid #bfe9cd;color:#1c7a43}
+  .feedback.no{background:#fdecea;border:1px solid #f3c6c2;color:#a9322b}
+  .score{margin-top:14px;font-weight:600;color:var(--accent)}
+  details{margin:8px 0;font-size:14px}
+  summary{cursor:pointer;color:var(--accent);font-weight:600}
+  details .ans{background:#f7f8fa;border-left:3px solid var(--line);
+        padding:10px 12px;margin-top:8px;border-radius:0 8px 8px 0}
+  .navrow{margin:8px 0;font-size:14px;line-height:2}
+  .navrow a{color:var(--accent);text-decoration:none;margin-right:10px}
+  .navrow a:hover{text-decoration:underline}
+  .navrow .tag{background:#f0f2f5;color:var(--sub)}
+  footer{text-align:center;color:var(--sub);font-size:13px;margin-top:18px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <h1>混淆矩阵 Confusion Matrix</h1>
+    <p class="def">把「猜对」拆成两半、「猜错」也拆成两半的一张 2×2 表。</p>
+    <span class="path">第 10 次课 · 概念 14 / 21 · 准确率的拆解镜头</span>
+  </header>
+
+  <div class="card">
+    <h2>① 学习目标</h2>
+    <ol>
+      <li>能不看资料默画出 2×2 混淆矩阵的四个格子，并说清真正例、假正例、假负例、真负例各自的含义。</li>
+      <li>拿到一张混淆矩阵时，能一眼指出模型主要栽在哪一类错误上——是「乱报」还是「漏报」。</li>
+      <li>知道「行代表真实类别还是预测类别」这件事在不同资料里约定不同，并且说得出用 sklearn 时该去哪一页确认方向。</li>
+    </ol>
+  </div>
+
+  <div class="card">
+    <h2>② 核心问题</h2>
+    <ol>
+      <li>准确率只有一个数字，它到底把哪一部分信息磨平了？为什么这个损失很致命？</li>
+      <li>两个模型的准确率都是 76.75%，它们的错误会一样吗？如果不一样，差在哪里？</li>
+      <li>混淆矩阵里，行代表真实类别还是预测类别？如果搞反了，后果是什么？</li>
+      <li>这张 2×2 的表，和接下来要学的精确率、召回率是什么关系？</li>
+    </ol>
+  </div>
+
+  <div class="card">
+    <h2>③ 个人化概念解释</h2>
+
+    <p>我先从一个我自己很熟的场景讲起：体检报告。医生不会只跟你说一句「你体检结果正常」，报告上写的是一张表——有病的查出几个、有病的没查出几个、没病的误报成有病几个、没病的也确认没问题几个。<b>同样一次体检，「漏诊」和「误诊」是两件后果完全不同的事</b>，所以医生必须把它们分开写。</p>
+
+    <p>混淆矩阵就是模型的体检报告。第 10 次课一开始我以为准确率已经够了：朴素贝叶斯 76.75%，比乱猜强多了。但老师紧接着问了一个让我卡住的问题——<b>如果把全部 1553 条测试样本都判成「正面」，准确率是多少？</b>答案是 68.38%。也就是说，一个什么都没学、连评论都不看的模型，能拿到 68.38%；一个真训出来的模型拿到 76.75%，只多赚 8 个百分点。</p>
+
+    <p>那一刻我才反应过来：<b>准确率这个数字，把「两种完全不同的错误」加在一起抵消掉了。</b>一个把所有负面评论都判成正面的模型，和一个只是偶尔判错的模型，在准确率上看不出区别，但它们的实际价值天差地别。混淆矩阵就是来解决这件事的——它不给你一个新数字，它把你已经有的那个数字<b>拆成四个格子</b>。</p>
+
+    <h3>四个格子分别是什么</h3>
+
+    <p>拆法的逻辑很简单：「猜对」分两种，「猜错」也分两种。拆的依据是两个问题——<b>这条样本真实是哪一类</b>，以及<b>模型报了哪一类</b>。</p>
+
+    <table>
+      <tr><th>缩写</th><th>中文名</th><th>真实类别</th><th>模型报的类别</th><th>说白了就是</th></tr>
+      <tr><td><b>TP</b></td><td>真正例 True Positive</td><td>正面</td><td>正面</td><td>报对了，且确实有</td></tr>
+      <tr><td><b>FP</b></td><td>假正例 False Positive</td><td>负面</td><td>正面</td><td><b>误报</b>——没有的说成有</td></tr>
+      <tr><td><b>FN</b></td><td>假负例 False Negative</td><td>正面</td><td>负面</td><td><b>漏报</b>——有的说成没有</td></tr>
+      <tr><td><b>TN</b></td><td>真负例 True Negative</td><td>负面</td><td>负面</td><td>不说，且确实没有</td></tr>
+    </table>
+
+    <p>这四个缩写我以前总记混。后来我自己总结了一个不会错的记法：<b>第一个词（True / False）说的是「模型报得对不对」，第二个词（Positive / Negative）说的是「模型报出来的是哪一类」。</b>比如 FP，第一个词 False 表示这次报错了，第二个词 Positive 表示模型把它报成了正面——也就是说，这条样本本来不是正面，模型却报了正面，是误报。用这个顺序去读，四个缩写都不需要硬背。</p>
+
+    <div class="warn">
+      <b>最容易被忽略的一点：</b>混淆矩阵不是「更高级的准确率」，它提供的是一份<b>分类账</b>。准确率回答「一共错了几条」，混淆矩阵回答「错成了什么样子」。后者才是你下一步该改什么的依据。我后来每次拿到结果，第一件事不再是看准确率，而是先看这两个错格——FN 和 FP 谁大。
+    </div>
+
+    <p>所以我的总结是：<b>混淆矩阵 = 把「对/错」这个二分判断，按「真实类别 × 预测类别」重新数一遍得到的一张计数表。</b>它不改变任何事实，只是换了一个能看出门道的摆放方式。也正因为如此，后面讲的精确率和召回率根本不需要新的实验数据——它们只是从这张表的四个格子里各取两个数做除法而已。</p>
+
+    <p style="margin-top:14px;font-size:14px;color:var(--sub)">
+      对应 13 次课学习地图：这是第 10 次课的下半场。准确率只有一个数字，混淆矩阵是它的「拆解镜头」，精确率与召回率都从这里长出来。
+    </p>
+  </div>
+
+  <div class="card">
+    <h2>④ 核心机制 / 组成结构</h2>
+
+    <h3>2×2 表的标准摆法</h3>
+
+    <table>
+      <tr>
+        <th>　</th>
+        <th>模型预测：负面</th>
+        <th>模型预测：正面</th>
+      </tr>
+      <tr>
+        <th>真实：负面</th>
+        <td><b>TN</b> 真负例（说对了）</td>
+        <td><b>FP</b> 假正例（误报）</td>
+      </tr>
+      <tr>
+        <th>真实：正面</th>
+        <td><b>FN</b> 假负例（漏报）</td>
+        <td><b>TP</b> 真正例（说对了）</td>
+      </tr>
+    </table>
+
+    <p>注意这里有一个反常识的点：<b>对角线上的两个格子是「判对了」，反对角线上的两个格子才是「判错了」。</b>刚开始我总以为 TP 在左上角，其实摆法取决于你把哪一类排在前面。sklearn 默认按标签值升序排列，本课程的 0 是负面、1 是正面，所以输出里第一行第一列是 TN。</p>
+
+    <h3>先确认方向，再读数字</h3>
+
+    <p>这是我认为整个概念里最需要警惕的一个细节：<b>「行代表真实类别还是预测类别」在不同资料里的约定并不统一。</b>sklearn 的 <code>confusion_matrix</code> 是<b>行 = 真实类别、列 = 预测类别</b>；而一些统计与机器学习教材会把表转置过来，写成行 = 预测、列 = 真实。这不是谁写错了，只是约定不同。</p>
+
+    <div class="warn">
+      <b>用 sklearn 时，以官方 API 文档为准。</b>这个概念的来源里正好有一条就是 <code>confusion_matrix</code> 的官方接口页，参数说明里写明了行列方向。养成一个习惯：跨资料搬数字之前，先用一个已知答案的小例子跑一遍验证方向，而不是靠记忆。搞反方向的后果不是少看点信息，而是<b>精确率和召回率会整个互换</b>——你会把「漏报严重」误读成「误报严重」，然后往完全错误的方向去改模型。
+    </div>
+
+    <h3>在代码里怎么得到这张表</h3>
+
+    <table>
+      <tr><th>做什么</th><th>用哪行代码</th><th>说明</th></tr>
+      <tr><td>算出矩阵</td><td><code>confusion_matrix(y_test, y_pred, labels=[0, 1])</code></td><td>显式写 <code>labels</code>，格子顺序就固定了，不会因为某类没出现而错位</td></tr>
+      <tr><td>打印完整报告</td><td><code>classification_report(y_test, y_pred, target_names=["负面", "正面"])</code></td><td>一次给出精确率、召回率、F1 与支持度，做错误分析最常用</td></tr>
+      <tr><td>画出热力图</td><td><code>ConfusionMatrixDisplay.from_predictions(y_test, y_pred)</code></td><td>把矩阵画成图，多分类时一眼就能看出哪两类最容易混</td></tr>
+    </table>
+
+    <h3>读表的四步法</h3>
+
+    <ol>
+      <li><b>先确认方向</b>——行是真实还是预测。不确定就用下一步来验证。</li>
+      <li><b>验算对角线</b>——把对角线两个数相加除以总数，看是否等于你单独算出来的准确率。对不上，说明方向搞反了。</li>
+      <li><b>比两个错格</b>——FN 和 FP 谁大。FN 大是「漏报型」错误，FP 大是「误报型」错误，这两类问题的修法完全不同。</li>
+      <li><b>看每行总数</b>——每行的合计就是该类真实样本的数量（支持度）。如果某一行只有几条样本，那一行得出的结论要打折扣。</li>
+    </ol>
+
+    <h3>一个教学用的假设示例</h3>
+
+    <p>下面这组数字是我为了把算术讲清楚而假设的，<b>不是本课程的实测结果</b>。假设测试集有 100 条评论，其中真实正面 70 条、真实负面 30 条：</p>
+
+    <table>
+      <tr><th>　</th><th>预测负面</th><th>预测正面</th><th>合计</th></tr>
+      <tr><th>真实负面</th><td>TN = 24</td><td>FP = 6</td><td>30</td></tr>
+      <tr><th>真实正面</th><td>FN = 10</td><td>TP = 60</td><td>70</td></tr>
+      <tr><th>合计</th><td>34</td><td>66</td><td>100</td></tr>
+    </table>
+
+    <p>用这张表验算一下第 2 步：准确率 =（60 + 24）/ 100 = 84%，和单独算的结果一致，说明方向没搞反。再看第 3 步：FN = 10 明显大于 FP = 6，说明这个模型的主要毛病是<b>漏报</b>——70 条正面评论里有 10 条被它判成了负面。如果这是一个舆情预警系统，这个数字就是最需要盯的地方。</p>
+  </div>
+
+  <div class="card">
+    <h2>⑤ 具体应用场景</h2>
+
+    <p>目标：给已经训练好的酒店评论情感分类器做一次错误分析，找出它到底差在哪，而不是只知道一个总分。</p>
+
+    <table>
+      <tr><th>阶段</th><th>具体动作</th><th>本例的数据</th></tr>
+      <tr><td>输入</td><td>模型在测试集上的预测结果（不是训练集）</td><td>测试集 1553 条，按 8 : 2 划分、随机种子 42</td></tr>
+      <tr><td>处理</td><td>算出混淆矩阵，再打印分类报告，逐格对照着看</td><td>朴素贝叶斯整体准确率 76.75%，逻辑回归 86.67%，基线 68.38%</td></tr>
+      <tr><td>输出</td><td>一份「错在哪里」的结论，以及下一步该动什么</td><td>具体四格数值请自己跑一遍代码得到，不要照搬别人的表</td></tr>
+    </table>
+
+    <h3>这个场景里我真正学到的东西</h3>
+
+    <p><b>第一，测试集必须是模型没见过的。</b>混淆矩阵只统计测试集上的预测，如果你把训练集上的预测拿来算矩阵，得到的是一个漂亮的假象。第 9 次课那个「语料严格按标签排序」的坑，在这里会直接表现为矩阵里某一整行全是零。</p>
+
+    <p><b>第二，把两张矩阵并排看，比看两个准确率有用得多。</b>朴素贝叶斯是 76.75%、逻辑回归是 86.67%，差 10 个百分点。但这 10 个点具体是从哪个格子里省出来的？我的建议是：把两张矩阵直接并排摆在屏幕上，重点只盯两件事——错格里的数是不是变小了，以及负面那一栏的漏报是不是明显减少了。这比盯着两个百分数猜原因可靠得多。</p>
+
+    <p><b>第三，也是我踩过的一个坑：不要只盯着数字大不大，要看样本多不多。</b>本课程的语料里正面 5322 条、负面 2443 条，正面占 68.54%。类别不均衡会让混淆矩阵本身也带有偏色——模型只要在正面那一行表现好，总分就会好看。所以读表时一定要把「每行有多少样本」这件事实时摆在脑子里，否则容易被一个高准确率骗过去。</p>
+
+    <p><b>一句话记住这一页的作用：</b>准确率告诉你「考了多少分」，混淆矩阵告诉你「哪道题错了、错成了什么样」。前者给结论，后者给下一步。</p>
+  </div>
+
+  <div class="card">
+    <h2>⑥ 概念辨析、使用边界与易混淆知识点</h2>
+
+    <h3>混淆矩阵 vs 准确率</h3>
+
+    <table>
+      <tr><th>维度</th><th>准确率 Accuracy</th><th>混淆矩阵 Confusion Matrix</th></tr>
+      <tr><td>给出什么</td><td>一个数字</td><td>一张 2×2 计数表</td></tr>
+      <tr><td>能不能区分误报与漏报</td><td>不能，两类错误被一视同仁</td><td>能，就摆在两个错格里</td></tr>
+      <tr><td>不均衡数据下</td><td>容易被多数类拉高，具有欺骗性</td><td>偏色看得见，但要自己主动去读每行总数</td></tr>
+      <tr><td>要不要用它做决策</td><td>只能当概览</td><td>做错误分析时的第一手依据</td></tr>
+    </table>
+
+    <h3>四个缩写最容易互相搞混的地方</h3>
+
+    <table>
+      <tr><th>易混淆对象</th><th>关键区别</th><th>一句话区分</th></tr>
+      <tr><td>TP vs TN</td><td>都对，但对的类别不同</td><td>TP 是把正的说成正的，TN 是把负的说成负的</td></tr>
+      <tr><td>FP vs FN</td><td>都错，但错的方向相反</td><td>FP 是多报了（误报），FN 是漏掉了（漏报）</td></tr>
+      <tr><td>FP 与「正例」</td><td>Positive 描述的是模型报出来的类别，不是真实类别</td><td>看到 Positive 先问一句：这是谁说它是正的</td></tr>
+      <tr><td>P（Positive）与 P（Precision）</td><td>一个是类别名，一个是指标名，完全是两码事</td><td>写笔记时把全称写全，别只写单个字母</td></tr>
+    </table>
+
+    <h3>使用边界——这几件事它做不到</h3>
+    <ul>
+      <li><b>它只是一张计数表，不给你判断标准。</b>FN 比 FP 大多少才算「严重」？这取决于业务，矩阵本身不回答。</li>
+      <li><b>它依赖测试集。</b>测试集换一次、随机种子换一个，四格数值都会变。单次结果不能当成模型的固有属性。</li>
+      <li><b>它把阈值藏起来了。</b>本课程用的分类器默认以 0.5 为界。换一个阈值，矩阵整个会变，而矩阵本身不会告诉你这一点。</li>
+      <li><b>多分类时要重新校准直觉。</b>三个类别就是 3×3，五个类别就是 5×5，2×2 时代「正例只有一类」的前提不再成立。</li>
+      <li><b>它不解释原因。</b>矩阵告诉你是哪两类容易被混，但为什么混，还得回去看数据、看特征。</li>
+    </ul>
+
+    <p><b>一句话小结：</b>混淆矩阵是「把总分拆成明细」的工具，它最大的价值不在算得出什么新指标，而在于逼你把两类错误分开面对。</p>
+  </div>
+
+  <div class="card">
+    <h2>⑦ 自测问题</h2>
+
+    <details>
+      <summary>1. 请把「准确率 76.75%」这个数字拆成混淆矩阵的四个格子，并说明为什么拆开之后你才知道该不该高兴。</summary>
+      <div class="ans">
+        准确率 =（TP + TN）/（TP + FP + FN + TN），它把这四项加总成了一个分数。拆开之后，你至少能看出两件原来被藏起来的事：<b>错误集中在哪一格，以及每一类各有多少样本</b>。<br>
+        最极端的对照就是基线：全部猜正面的模型，准确率 68.38%，它的四个格子是 TP = 全部正例、TN = 0、FP = 全部负例、FN = 0。它在负面这一类上一条都没报出来，等于完全失效，但因为负面只占 31.46%，这个致命缺陷在准确率上只体现为少了 8 个百分点。<br>
+        所以「该不该高兴」不能靠准确率判断。拆开看之后要问的是：FN 和 FP 谁大？负面那一类的漏报在我这个场景里代价有多高？这两个问题准确率一个都回答不了，混淆矩阵才答得上来。
+      </div>
+    </details>
+
+    <details>
+      <summary>2. 混淆矩阵的行到底代表真实类别还是预测类别？不同资料说法不一致时你该怎么办？</summary>
+      <div class="ans">
+        用 sklearn 时不必猜：它的 <code>confusion_matrix</code> 是<b>行 = 真实类别、列 = 预测类别</b>，官方 API 文档的参数说明里讲得很清楚，这也是本概念来源里那条 API 页存在的意义。但要说清一点——<b>其他资料确实存在相反的约定</b>（行 = 预测、列 = 真实），统计学教材里尤其常见，因为那样写更方便按行归一化。<br>
+        这不是谁写错了，而是约定不同。所以正确的应对是三步：<br>
+        一是别死记方向，记住「先确认方向」这个动作；<br>
+        二是找一个不用猜的锚点来验证，最可靠的是「对角线上的数相加除以总数等于准确率」，对不上就说明方向反了，另一个锚点是「每行的合计等于该类真实样本数」；<br>
+        三是自己写笔记或代码注释时，明确标出方向，别只丢一张表给未来的自己。
+      </div>
+    </details>
+
+    <details>
+      <summary>3. 三个类别的分类任务里，混淆矩阵长什么样？为什么 2×2 的直觉不能直接搬过去？</summary>
+      <div class="ans">
+        N 个类别就是 N×N 的表，对角线是判对的，非对角线是「本来是什么、被误判成了什么」。它的好处反而更明显：能一眼看出哪两个类最容易互相混淆，比如「中性」和「正面」经常互换，而「正面」和「负面」几乎不混。<br>
+        但 2×2 时代的两个前提在这里不成立了：<br>
+        一是「正例只有一类、负例只有一类」没有了。任何一类都可以被当成「正」来看，于是精确率、召回率不再是两个数，而是<b>每一类各有一组</b>，报告里会同时列出多个类别的值。<br>
+        二是需要额外的汇总方式。宏平均是把各类指标直接取平均，微平均是先汇总所有格子再算，加权平均则按各类样本数加权——三者在你这个类别不均衡的数据上会给出不同的数。所以引用多分类指标时，一定要说清「这是哪一类的精确率、用的哪种平均」。<br>
+        最后一点：2×2 只是 N×N 在 N = 2 时的特例，别把过拟合到两个类别的直觉当成通用规律。
+      </div>
+    </details>
+  </div>
+
+  <div class="card">
+    <h2>⑧ 自测选择题（互动）</h2>
+
+    <div class="quiz q" data-answer="b"
+         data-explain="sklearn 的 confusion_matrix 输出中，行对应真实类别、列对应预测类别，官方 API 文档的参数说明里写明了这一点。要注意这只是 sklearn 的约定，别的教材可能反过来写，跨资料对照前必须先确认方向。">
+      <p><b>1. 在 sklearn 的 confusion_matrix 输出里，默认的行和列分别代表什么？</b></p>
+      <button class="quiz-opt" data-opt="a">A. 行是预测类别，列是真实类别</button>
+      <button class="quiz-opt" data-opt="b">B. 行是真实类别，列是预测类别</button>
+      <button class="quiz-opt" data-opt="c">C. 行和列都是预测类别</button>
+      <button class="quiz-opt" data-opt="d">D. 由随机种子决定，每次跑都可能不同</button>
+      <div class="feedback"></div>
+    </div>
+
+    <div class="quiz q" data-answer="c"
+         data-explain="缩写里第一个词表示判断对不对（False 表示判错了），第二个词表示模型报出来的类别（Positive 表示报成正面）。真实是负面、模型报成正面，属于假正例 FP，也就是误报。">
+      <p><b>2. 模型把一条真实为负面的评论判成了正面，这属于哪一个格子？</b></p>
+      <button class="quiz-opt" data-opt="a">A. 真正例 TP</button>
+      <button class="quiz-opt" data-opt="b">B. 真负例 TN</button>
+      <button class="quiz-opt" data-opt="c">C. 假正例 FP</button>
+      <button class="quiz-opt" data-opt="d">D. 假负例 FN</button>
+      <div class="feedback"></div>
+    </div>
+
+    <div class="quiz q" data-answer="b"
+         data-explain="全部猜正面，意味着它从不报负面：所有负面样本都被判成了正面，真负例 TN 为 0；同时它也不会漏掉任何正面样本，假负例 FN 为 0。准确率 68.38% 看起来还行，但负面这一类它一条也没报出来。">
+      <p><b>3. 那个准确率 68.38% 的「全猜正面」基线模型，它的混淆矩阵有什么特征？</b></p>
+      <button class="quiz-opt" data-opt="a">A. 四个格子的数值都不为零</button>
+      <button class="quiz-opt" data-opt="b">B. 假负例 FN 和真负例 TN 都是 0</button>
+      <button class="quiz-opt" data-opt="c">C. 真正例 TP 为 0</button>
+      <button class="quiz-opt" data-opt="d">D. 根本算不出混淆矩阵</button>
+      <div class="feedback"></div>
+    </div>
+
+    <div class="quiz q" data-answer="d"
+         data-explain="准确率把四个格子加总成一个数字，误报和漏报被一视同仁地抵掉了。混淆矩阵把两类错误分开摆，你才能看出模型是乱报还是漏报，而这决定了下一步该调阈值、补数据还是换算法。">
+      <p><b>4. 两个模型的准确率都是 76.75%，混淆矩阵能让你看出什么准确率看不出的东西？</b></p>
+      <button class="quiz-opt" data-opt="a">A. 哪个模型训练得更快</button>
+      <button class="quiz-opt" data-opt="b">B. 哪个模型用的特征维度更高</button>
+      <button class="quiz-opt" data-opt="c">C. 哪个模型的训练集更大</button>
+      <button class="quiz-opt" data-opt="d">D. 错误分别集中在误报上还是漏报上</button>
+      <div class="feedback"></div>
+    </div>
+
+    <div class="score" id="score">已答对 0 / 4 题</div>
+  </div>
+
+  <div class="card src">
+    <h2>⑨ 参考来源（已核实可达）</h2>
+    <ul>
+      <li><a href="https://scikit-learn.org/stable/modules/generated/sklearn.metrics.confusion_matrix.html" target="_blank" rel="noopener">scikit-learn API：confusion_matrix</a> —— 混淆矩阵的官方接口，参数说明解释了行代表真实类别还是预测类别这个容易搞反的细节，本页 ④ 里那段方向警告就靠它来定案。</li>
+      <li><a href="https://scikit-learn.org/stable/auto_examples/model_selection/plot_confusion_matrix.html" target="_blank" rel="noopener">scikit-learn 官方示例：混淆矩阵可视化</a> —— 把混淆矩阵画成图，能直观看出哪两个类别容易被搞混；本页 ④ 里提到的画图做法对应这个例子。</li>
+      <li><a href="https://scikit-learn.org/stable/modules/model_evaluation.html" target="_blank" rel="noopener">scikit-learn 官方：模型评估指标</a> —— 准确率、精确率、召回率、F1 与混淆矩阵的官方口径，含多分类与不均衡情形的说明，是 ⑥ 里辨析内容的依据。</li>
+    </ul>
+  </div>
+
+  <!--CONCEPT-NAV-START-->
+  <div class="card nav">
+    <h2>概念网络导航</h2>
+    <div class="navrow"><span class="tag">前置</span> <a href="accuracy.html">准确率</a></div>
+    <div class="navrow"><span class="tag">相关</span> <a href="precision-recall.html">精确率与召回率</a><a href="classifier.html">分类器</a><a href="accuracy.html">准确率</a></div>
+    <div class="navrow"><span class="tag">顺序</span> <a href="accuracy.html">← 上一概念：准确率</a>　<a href="precision-recall.html">下一概念：精确率与召回率 →</a></div>
+    <div class="navrow"><span class="tag">课次</span> 第 10 次课 · 评估与错误分析　<span class="tag"><a href="../index.html">返回概念目录</a></span></div>
+  </div>
+  <!--CONCEPT-NAV-END-->
+
+  <footer>由 concept-learner-skill 生成 · 已人工核查来源与表述</footer>
+</div>
+
+<script>
+document.querySelectorAll('.q').forEach(function(q){
+  var answer=q.dataset.answer;
+  var fb=q.querySelector('.feedback');
+  q.querySelectorAll('.quiz-opt').forEach(function(btn){
+    btn.addEventListener('click',function(){
+      q.querySelectorAll('.quiz-opt').forEach(function(b){b.classList.remove('correct','wrong');});
+      var pick=btn.dataset.opt;
+      if(pick===answer){
+        btn.classList.add('correct');
+        q.classList.add('answered-correct');
+        fb.className='feedback show ok';
+      }else{
+        btn.classList.add('wrong');
+        var right=q.querySelector('.quiz-opt[data-opt="'+answer+'"]');
+        if(right) right.classList.add('correct');
+        q.classList.remove('answered-correct');
+        fb.className='feedback show no';
+      }
+      fb.innerHTML='<b>'+(pick===answer?'✓ 回答正确。':'✗ 回答错误。')+'</b> '+q.dataset.explain;
+      updateScore();
+    });
+  });
+});
+function updateScore(){
+  var total=document.querySelectorAll('.q').length;
+  var ok=document.querySelectorAll('.q.answered-correct').length;
+  document.getElementById('score').textContent='已答对 '+ok+' / '+total+' 题'+(ok===total?' —— 全部正确，掌握良好！':'');
+}
+</script>
+</body>
+</html>
