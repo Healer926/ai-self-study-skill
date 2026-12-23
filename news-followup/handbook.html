@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>新闻跟进价值分类器 · 案例设计手册</title>
+<style>
+  :root{
+    --bg:#FBFAF7; --ink:#1C1B19; --muted:#6B655C; --faint:#9A9388;
+    --accent:#A63D2F; --accent-soft:#F3E7E4; --line:#E4DFD4; --card:#FFFFFF;
+    --code-bg:#F4F2EC;
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC",-apple-system,sans-serif;
+    font-size:16px; line-height:1.85; -webkit-font-smoothing:antialiased;
+  }
+  .serif{font-family:Georgia,"Songti SC","Source Han Serif SC","SimSun",serif;}
+
+  /* ---------- Hero ---------- */
+  .hero{
+    max-width:1180px; margin:0 auto; padding:72px 32px 40px;
+    border-bottom:1px solid var(--line);
+  }
+  .eyebrow{
+    display:inline-block; font-size:12px; letter-spacing:.18em; color:var(--accent);
+    border:1px solid var(--accent); border-radius:2px; padding:4px 10px; margin-bottom:26px;
+  }
+  .hero h1{
+    font-family:Georgia,"Songti SC","Source Han Serif SC","SimSun",serif;
+    font-size:clamp(34px,5vw,56px); line-height:1.25; margin:0 0 18px; font-weight:700;
+    letter-spacing:-.01em;
+  }
+  .hero .sub{
+    font-size:clamp(17px,2vw,21px); color:var(--muted); max-width:720px; margin:0 0 30px;
+  }
+  .hero .meta{
+    display:flex; flex-wrap:wrap; gap:28px; font-size:13px; color:var(--faint);
+    padding-top:22px; border-top:1px solid var(--line);
+  }
+  .hero .meta b{display:block; color:var(--ink); font-size:15px; font-weight:600; margin-bottom:2px;}
+
+  /* ---------- Layout ---------- */
+  .wrap{max-width:1180px; margin:0 auto; padding:0 32px; display:flex; gap:56px; align-items:flex-start;}
+  nav.toc{
+    position:sticky; top:28px; width:216px; flex:0 0 216px; padding:36px 0;
+    font-size:13.5px; line-height:1.5;
+  }
+  nav.toc .t{font-size:11px; letter-spacing:.16em; color:var(--faint); margin-bottom:14px;}
+  nav.toc a{
+    display:block; color:var(--muted); text-decoration:none; padding:6px 0 6px 12px;
+    border-left:2px solid transparent; transition:all .15s;
+  }
+  nav.toc a:hover{color:var(--accent); border-left-color:var(--accent);}
+  nav.toc a span{color:var(--faint); font-variant-numeric:tabular-nums; margin-right:6px; font-size:12px;}
+
+  main{flex:1; min-width:0; padding:36px 0 100px;}
+
+  section{padding:44px 0; border-bottom:1px solid var(--line);}
+  section:last-child{border-bottom:none;}
+  .num{
+    font-family:Georgia,serif; font-size:13px; color:var(--accent); letter-spacing:.1em;
+    display:block; margin-bottom:10px;
+  }
+  h2{
+    font-family:Georgia,"Songti SC","Source Han Serif SC","SimSun",serif;
+    font-size:clamp(24px,3vw,32px); line-height:1.3; margin:0 0 8px; font-weight:700;
+  }
+  h2 + .lede{color:var(--muted); font-size:15.5px; margin:0 0 26px;}
+  h3{font-size:18px; margin:34px 0 12px; font-weight:700;}
+  h4{font-size:15px; margin:24px 0 8px; font-weight:700; color:var(--accent);}
+  p{margin:0 0 16px;}
+  a{color:var(--accent); text-decoration:none; border-bottom:1px solid rgba(166,61,47,.3);}
+  a:hover{border-bottom-color:var(--accent);}
+  strong{font-weight:700;}
+
+  /* ---------- Blocks ---------- */
+  .callout{
+    background:var(--card); border:1px solid var(--line); border-left:3px solid var(--accent);
+    padding:20px 24px; margin:24px 0; border-radius:2px;
+  }
+  .callout .k{font-size:11px; letter-spacing:.14em; color:var(--accent); margin-bottom:8px;}
+  .callout p:last-child{margin-bottom:0;}
+
+  .grid2{display:grid; grid-template-columns:1fr 1fr; gap:16px; margin:22px 0;}
+  .grid3{display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin:22px 0;}
+  .card{
+    background:var(--card); border:1px solid var(--line); padding:20px; border-radius:2px;
+  }
+  .card .tag{font-size:11px; color:var(--faint); letter-spacing:.1em; margin-bottom:8px;}
+  .card h5{margin:0 0 8px; font-size:15px; font-weight:700;}
+  .card p{font-size:14px; color:var(--muted); margin:0; line-height:1.75;}
+
+  table{width:100%; border-collapse:collapse; margin:20px 0; font-size:14.5px;}
+  th{
+    text-align:left; font-weight:700; font-size:13px; color:var(--muted);
+    padding:10px 12px; border-bottom:2px solid var(--ink); background:transparent;
+  }
+  td{padding:12px; border-bottom:1px solid var(--line); vertical-align:top;}
+  tr:last-child td{border-bottom:none;}
+  td:first-child{font-weight:600; white-space:nowrap;}
+  .tbl-note{font-size:13px; color:var(--faint); margin-top:-8px;}
+
+  pre{
+    background:var(--code-bg); border:1px solid var(--line); border-radius:2px;
+    padding:20px; overflow-x:auto; font-size:13px; line-height:1.7; margin:18px 0;
+    font-family:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;
+  }
+  code{font-family:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace; font-size:.9em;}
+  p code, li code{background:var(--code-bg); padding:2px 6px; border-radius:2px;}
+
+  ul,ol{margin:0 0 18px; padding-left:22px;}
+  li{margin-bottom:8px;}
+
+  /* ---------- Ref list ---------- */
+  .ref-group{margin:28px 0 34px;}
+  .ref-group > .gt{
+    font-size:12px; letter-spacing:.14em; color:var(--accent); font-weight:700;
+    padding-bottom:8px; border-bottom:1px solid var(--line); margin-bottom:6px;
+  }
+  .ref{
+    padding:14px 0; border-bottom:1px dashed var(--line);
+  }
+  .ref:last-child{border-bottom:none;}
+  .ref .rt{font-weight:600; font-size:15px; display:block; margin-bottom:3px;}
+  .ref .rt a{border-bottom:none;}
+  .ref .rt a:hover{text-decoration:underline;}
+  .ref .rm{font-size:13px; color:var(--muted);}
+  .ref .rm .src{color:var(--faint);}
+
+  .steps{counter-reset:step; list-style:none; padding:0;}
+  .steps li{
+    position:relative; padding-left:52px; margin-bottom:22px;
+  }
+  .steps li::before{
+    counter-increment:step; content:counter(step);
+    position:absolute; left:0; top:2px; width:30px; height:30px;
+    border:1px solid var(--accent); color:var(--accent); border-radius:50%;
+    display:flex; align-items:center; justify-content:center;
+    font-family:Georgia,serif; font-size:14px;
+  }
+  .steps li b{display:block; margin-bottom:3px;}
+  .steps li span{color:var(--muted); font-size:14.5px;}
+
+  .pill{
+    display:inline-block; font-size:12px; padding:2px 9px; border-radius:99px;
+    background:var(--accent-soft); color:var(--accent); margin-right:6px; font-weight:600;
+  }
+  .pill.gray{background:#EFECE4; color:var(--muted);}
+
+  footer{
+    max-width:1180px; margin:0 auto; padding:40px 32px 80px; border-top:1px solid var(--line);
+    color:var(--faint); font-size:13px; line-height:1.9;
+  }
+
+  @media (max-width:900px){
+    .wrap{flex-direction:column; gap:0; padding:0 22px;}
+    nav.toc{position:static; width:100%; flex:none; padding:28px 0 0; border-bottom:1px solid var(--line); margin-bottom:8px;}
+    nav.toc a{display:inline-block; border-left:none; padding:4px 10px 4px 0;}
+    .hero{padding:48px 22px 30px;}
+    .grid2,.grid3{grid-template-columns:1fr;}
+    td:first-child{white-space:normal;}
+    main{padding:16px 0 60px;}
+    section{padding:34px 0;}
+  }
+
+  /* ---------- Demo ---------- */
+  .demo-wrap{max-width:1180px;margin:0 auto;padding:36px 32px 0;}
+  .demo-inner{background:var(--card);border:1px solid var(--line);border-left:3px solid var(--accent);padding:26px 30px 30px;border-radius:2px;}
+  .demo-inner h3{margin:0 0 4px;font-size:19px;}
+  .demo-inner .hint{font-size:13.5px;color:var(--muted);margin:0 0 18px;}
+  textarea#demo-input{width:100%;min-height:92px;padding:14px 16px;border:1px solid var(--line);border-radius:2px;background:#fff;font-family:inherit;font-size:15px;line-height:1.7;resize:vertical;color:var(--ink);}
+  textarea#demo-input:focus{outline:none;border-color:var(--accent);}
+  .demo-actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:14px;}
+  #demo-run{background:var(--accent);color:#fff;border:none;padding:10px 26px;font-size:14.5px;border-radius:2px;cursor:pointer;font-family:inherit;letter-spacing:.05em;}
+  #demo-run:hover{background:#8f3226;}
+  .demo-examples{font-size:13px;color:var(--faint);}
+  .ex{background:none;border:1px solid var(--line);border-radius:99px;padding:4px 12px;font-size:12.5px;color:var(--muted);cursor:pointer;font-family:inherit;margin-left:4px;}
+  .ex:hover{border-color:var(--accent);color:var(--accent);}
+  .demo-result{margin-top:22px;padding-top:22px;border-top:1px solid var(--line);}
+  .res-top{display:flex;align-items:baseline;gap:16px;flex-wrap:wrap;}
+  .res-label{font-size:24px;font-weight:700;}
+  .res-label.pos{color:var(--accent);}
+  .res-label.neg{color:#5A7D8C;}
+  .res-prob{font-family:Georgia,serif;font-size:15px;color:var(--muted);}
+  .bar{height:8px;background:#EDE9DF;border-radius:99px;margin:12px 0 6px;overflow:hidden;}
+  .bar i{display:block;height:100%;width:0;border-radius:99px;transition:width .45s ease;}
+  .bar i.pos{background:var(--accent);}
+  .bar i.neg{background:#8FA9B5;}
+  .res-sub{font-size:12.5px;color:var(--faint);}
+  .res-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:20px;}
+  .res-box h4{margin:0 0 10px;font-size:13px;letter-spacing:.08em;color:var(--muted);font-weight:700;}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;}
+  .chip{font-size:12.5px;padding:3px 9px;border-radius:2px;background:#F4F1EA;border:1px solid var(--line);}
+  .chip.up{background:var(--accent-soft);border-color:#E5C9C3;color:var(--accent);}
+  .chip.down{background:#EEF3F5;border-color:#D3E0E6;color:#4E7080;}
+  .sig{display:flex;flex-wrap:wrap;gap:6px;}
+  .sig span{font-size:12.5px;padding:3px 9px;border-radius:99px;background:#F4F1EA;color:var(--faint);border:1px solid var(--line);}
+  .sig span.on{background:var(--accent-soft);color:var(--accent);border-color:#E5C9C3;}
+  .res-note{font-size:12.5px;color:var(--faint);margin-top:14px;line-height:1.8;}
+  @media (max-width:900px){
+    .demo-wrap{padding:28px 22px 0;}
+    .demo-inner{padding:20px 18px 22px;}
+    .res-grid{grid-template-columns:1fr;}
+  }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <span class="eyebrow">机器学习案例 · 设计手册</span>
+  <h1>一条新闻，值不值得<br>继续跟？</h1>
+  <p class="sub">用机器学习做一个二分类器：输入一条新闻，输出「有跟进价值 / 没有跟进价值」。这份手册把概念、数据、标注、模型、评估、解释和权威资料，一次讲清。</p>
+  <div class="meta">
+    <div><b>任务类型</b>中文文本二分类</div>
+    <div><b>输入</b>新闻标题 + 正文（或摘要）</div>
+    <div><b>输出</b>标签 + 概率 + 理由词</div>
+    <div><b>适用</b>新闻学 · 数据新闻 · AI 辅助采编</div>
+    <div><b>整理</b>2026-12</div>
+  </div>
+</header>
+
+<section class="demo-wrap" id="demo">
+  <div class="demo-inner">
+    <h3>先试一下：输入一段新闻</h3>
+    <p class="hint">模型用 200 多条人工标注的新闻训练（TF-IDF + 逻辑回归），权重就在这个页面里，不联网也能跑。</p>
+    <textarea id="demo-input" placeholder="粘贴一条新闻的标题或正文…"></textarea>
+    <div class="demo-actions">
+      <button id="demo-run">判断</button>
+      <span class="demo-examples">试试：
+        <button class="ex" data-t="某市通报：已成立联合调查组，对涉事企业立案调查">调查通报</button>
+        <button class="ex" data-t="某明星官宣结婚，晒出婚纱照">明星婚讯</button>
+        <button class="ex" data-t="小区电梯故障致人受伤，物业称正在排查，业主质疑维保记录造假">业主质疑</button>
+      </span>
+    </div>
+    <div class="demo-result" id="demo-result" hidden></div>
+  </div>
+</section>
+
+<div class="wrap">
+  <nav class="toc">
+    <div class="t">目录</div>
+    <a href="#s1"><span>01</span>一句话说清</a>
+    <a href="#s2"><span>02</span>什么是「跟进价值」</a>
+    <a href="#s3"><span>03</span>把它变成标签</a>
+    <a href="#s4"><span>04</span>数据从哪来</a>
+    <a href="#s5"><span>05</span>模型三档路线</a>
+    <a href="#s6"><span>06</span>怎么评估</a>
+    <a href="#s7"><span>07</span>怎么解释</a>
+    <a href="#s8"><span>08</span>七步走路线图</a>
+    <a href="#s9"><span>09</span>权威资料分类</a>
+    <a href="#s10"><span>10</span>关键数字与坑</a>
+  </nav>
+
+  <main>
+
+    <!-- 01 -->
+    <section id="s1">
+      <span class="num">01</span>
+      <h2>一句话说清这个案例</h2>
+      <p class="lede">先把问题说成人话，再谈技术。</p>
+      <p>编辑部每天面对几百条线索。一条新闻发出去之后，<strong>要不要继续跟、派谁去跟、跟什么</strong>，靠的是老编辑的经验。这个经验很难说清、也很难传给新人。</p>
+      <p>这个案例做的事就是：把「这条新闻有没有跟进价值」变成一个<strong>可以训练的分类问题</strong>——给模型看几千条已经被人判断过的新闻，让它学会同样的判断，然后对没见过的新闻给出一个概率。</p>
+
+      <div class="callout">
+        <div class="k">核心判断</div>
+        <p>这不是一个「模型越强越好」的案例，而是一个<strong>「标签定得对不对，决定一切」</strong>的案例。模型部分用现成工具半天能跑通；真正花时间的是把「跟进价值」这个模糊的编辑判断，拆成别人也能照着判的规则。</p>
+      </div>
+
+      <div class="grid3">
+        <div class="card">
+          <div class="tag">输入</div>
+          <h5>一条新闻</h5>
+          <p>标题 + 正文，或标题 + 前 300 字摘要。带发布时间、来源更好。</p>
+        </div>
+        <div class="card">
+          <div class="tag">输出</div>
+          <h5>一个概率</h5>
+          <p>0~1 之间的数。0.8 表示「模型认为有八成可能有跟进价值」。再换算成标签。</p>
+        </div>
+        <div class="card">
+          <div class="tag">用途</div>
+          <h5>排序，不是裁决</h5>
+          <p>给编辑的线索池排序，把最值得看的顶到前面。最终判断仍然由人做。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 02 -->
+    <section id="s2">
+      <span class="num">02</span>
+      <h2>先厘清：什么叫「跟进价值」</h2>
+      <p class="lede">这个概念不是凭空造的，新闻学里本来就有它的位置。</p>
+
+      <h3>理论依据：它是新闻价值的一个维度</h3>
+      <p>1965 年，Galtung 和 Ruge 研究外国新闻的结构，提出 12 项「新闻因素」，其中一项是 <strong>连续性（continuity）</strong>——一个事件一旦成为新闻，就会持续被关注，因为它已经进入了媒体的「关注清单」。</p>
+      <p>2017 年，Harcup 和 O'Neill 用英国报纸做内容分析，把新闻价值清单更新成 15 项，里面第 9 项直接就叫 <strong>「跟进（Follow-up）」</strong>：<em>关于新闻中已有主题的报道</em>。这说明「值得跟」本身就是新闻价值判断的一部分，不是我们硬造出来的标签。</p>
+      <p>中文语境里对应的是<strong>追踪报道 / 后续报道 / 跟进报道</strong>，业内还有一个说法叫抢<strong>「第二落点」</strong>——别人报了第一落点，我从新的时间点或新的角度接着报。</p>
+
+      <div class="callout">
+        <div class="k">一个必须分清的区别</div>
+        <p><strong>新闻价值 ≠ 跟进价值。</strong>一条「某地通报：已成立调查组」的消息，本身新闻价值一般（信息量少），但跟进价值很高（后面一定有结果、有回应、有问责）。反过来，一条「某明星官宣结婚」，新闻价值很高（显著性 + 趣味性），但跟进价值很低——没有可追问的对象，也没有未决的问题。</p>
+        <p>所以不能直接拿「新闻价值」的模型来冒充「跟进价值」的模型。这是这个案例第一个要自己想清楚的地方。</p>
+      </div>
+
+      <h3>把「跟进价值」拆成五个可判定的信号</h3>
+      <p>抽象概念没法标注，必须拆成「看一眼就能回答是/否」的问题。下面五个信号，来自新闻价值理论，但改写成了编辑能直接用的判据：</p>
+
+      <table>
+        <thead><tr><th>信号</th><th>判据（问自己）</th><th>对应理论</th></tr></thead>
+        <tbody>
+          <tr><td>未决问题</td><td>这件事有没有「下一步」？待调查、待回应、待判决、待整改、待落地</td><td>连续性 continuity</td></tr>
+          <tr><td>可追问对象</td><td>能不能找到一个具体的人或机构去问？当事人、主管部门、涉事企业</td><td>显著性 / 重要性</td></tr>
+          <tr><td>公共影响面</td><td>影响多少人？是否涉及公共政策、公共安全、公共利益</td><td>重要性 importance</td></tr>
+          <tr><td>冲突或争议</td><td>各方说法是否不一？有没有博弈、质疑、反差</td><td>冲突性 conflict</td></tr>
+          <tr><td>信息增量空间</td><td>目前报道只说了表层吗？还有没被回答的关键问题吗</td><td>清晰性 / 意外性</td></tr>
+        </tbody>
+      </table>
+      <p class="tbl-note">这五个信号不是唯一答案，但它们是「可判定」的——这是标签能不能用的前提。</p>
+    </section>
+
+    <!-- 03 -->
+    <section id="s3">
+      <span class="num">03</span>
+      <h2>把它变成标签：标注规范怎么写</h2>
+      <p class="lede">这是整个案例最花功夫、也最值钱的一步。</p>
+
+      <h3>标签体系的三条硬标准</h3>
+      <div class="grid3">
+        <div class="card">
+          <div class="tag">互斥</div>
+          <h5>一条新闻只能属于一类</h5>
+          <p>不能出现「既算有、又算没有」。边界情况要在手册里写死规则。</p>
+        </div>
+        <div class="card">
+          <div class="tag">完备</div>
+          <h5>任何一条都能被归进去</h5>
+          <p>如果 30% 的样本都「没法判」，说明标签体系设计失败了。</p>
+        </div>
+        <div class="card">
+          <div class="tag">可执行</div>
+          <h5>30 秒内能判完</h5>
+          <p>需要查资料、需要行业知识才能判的，不适合做标注任务。</p>
+        </div>
+      </div>
+
+      <h3>二分类的判定规则（建议直接用这套）</h3>
+      <table>
+        <thead><tr><th>标签</th><th>规则</th><th>例子</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><span class="pill">1 有跟进</span></td>
+            <td>五个信号里满足 ≥ 2 条，<strong>并且</strong>能写出一句「下一步该找谁、问什么」</td>
+            <td>「某地通报：已成立调查组」——有未决问题、有可追问对象</td>
+          </tr>
+          <tr>
+            <td><span class="pill gray">0 无跟进</span></td>
+            <td>事件已闭环 / 没有可追问对象 / 纯程序性通报 / 软性趣闻</td>
+            <td>「某明星官宣结婚」——无未决问题、无公共影响面</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h4>边界案例怎么定</h4>
+      <p>标注手册里必须提前放 10~20 条「真题」，让标注员先做一遍资格测试。比如：</p>
+      <ul>
+        <li><strong>「某公司发布新品」</strong>——如果只是产品通稿，无争议、无追问对象 → 判 0；如果伴随价格争议、行业影响 → 判 1。规则：<em>看有没有第三方能接话</em>。</li>
+        <li><strong>「某地发布政策文件」</strong>——政策落地需要执行、有解读空间 → 判 1。规则：<em>政策类默认看执行环节</em>。</li>
+        <li><strong>「某事故现场救援结束」</strong>——救援结束不等于闭环，追责、原因、整改仍在 → 判 1。规则：<em>「结束」看的是哪一环</em>。</li>
+      </ul>
+
+      <h3>标注一致性：必须算 Kappa，不能只看一致率</h3>
+      <p>两个人标同一批新闻，直接算「一致率」会骗人——如果 90% 的新闻都是「无跟进价值」，两个人闭眼全标 0，一致率也有 90%。</p>
+      <p>要用 <strong>Cohen's Kappa</strong>，把「瞎猜也能对」的部分扣掉：</p>
+      <pre><code>κ = (p_o − p_e) / (1 − p_e)
+
+p_o = 两人实际一致的比例
+p_e = 假设两人按各自标注分布随机乱标时的期望一致率</code></pre>
+
+      <table>
+        <thead><tr><th>Kappa</th><th>解读</th><th>怎么办</th></tr></thead>
+        <tbody>
+          <tr><td>&lt; 0.20</td><td>极差</td><td>先改标注手册，别怪标注员</td></tr>
+          <tr><td>0.21 – 0.40</td><td>一般</td><td>找分歧最多的两类，补正反例</td></tr>
+          <tr><td>0.41 – 0.60</td><td>中等</td><td>继续迭代手册</td></tr>
+          <tr><td>0.61 – 0.80</td><td>好（工程合格线）</td><td>可以开始训模型</td></tr>
+          <tr><td>0.81 – 1.00</td><td>优</td><td>黄金级，可做评测锚点</td></tr>
+        </tbody>
+      </table>
+      <p class="tbl-note">分级口径：Landis &amp; Koch (1977)。工程上 0.6 以上就能用，0.8 以上算很好。</p>
+
+      <div class="callout">
+        <div class="k">一条重要纪律</div>
+        <p><strong>Kappa 低的第一嫌疑人是指南，不是人。</strong>量表的档位太多、判据含糊、缺正反例，都会压低 Kappa。团队规矩：Kappa &lt; 0.5 时先改手册再重标，不要换人硬训。</p>
+      </div>
+    </section>
+
+    <!-- 04 -->
+    <section id="s4">
+      <span class="num">04</span>
+      <h2>数据从哪来</h2>
+      <p class="lede">没有现成的「跟进价值」数据集，必须自己造。这是这个案例的核心工作量。</p>
+
+      <h3>公开语料：能给你「文本」，但给不了「标签」</h3>
+      <table>
+        <thead><tr><th>语料</th><th>规模</th><th>能用来干什么</th></tr></thead>
+        <tbody>
+          <tr><td>THUCNews</td><td>74 万篇，14 类，2005–2011 新浪 RSS</td><td>中文新闻文本来源、预训练/基线实验</td></tr>
+          <tr><td>THUCNews 6.5 万子集</td><td>10 类均衡，已切好 train/val/test</td><td>练手跑通文本分类全流程</td></tr>
+          <tr><td>CCI 3.0（智源）</td><td>1000GB，2.68 亿网页</td><td>大规模语料，含新闻，适合做语言模型预训练</td></tr>
+        </tbody>
+      </table>
+      <p class="tbl-note">注意：这些语料的标签是「频道分类」（体育/财经/科技…），不是「跟进价值」。所以它们只能当<strong>文本来源</strong>，标签还得自己标。</p>
+
+      <h3>三条造标签的路，建议按这个顺序走</h3>
+
+      <div class="card" style="margin-bottom:14px;">
+        <div class="tag">路线 A · 最扎实</div>
+        <h5>人工标注 200~300 条</h5>
+        <p>两名标注员独立标同一批，算 Kappa，分歧交给第三人仲裁。成本高，但标签质量最好，而且你能亲手验证「这套规则到底能不能判」。<strong>建议先做 100 条试标</strong>，看看 Kappa 能不能上 0.6。</p>
+      </div>
+      <div class="card" style="margin-bottom:14px;">
+        <div class="tag">路线 B · 最省力</div>
+        <h5>LLM 辅助标注 + 人工抽检</h5>
+        <p>把判定规则写成 prompt，让大模型批量打标，再人工抽检 10%~20% 算一致率。能快速扩到几千条，但<strong>只能放大规则，不能替你定规则</strong>。抽检不合格就得回去改规则。</p>
+      </div>
+      <div class="card" style="margin-bottom:14px;">
+        <div class="tag">路线 C · 最有巧思</div>
+        <h5>代理标签（远程监督）</h5>
+        <p>把新闻按时间排序：一条新闻发出后 7 天内，如果出现了与它高度相似的后续报道，就标「有跟进价值」。用相似度自动打标，能造出上万条——但噪声大，必须人工校验，且「相似」的阈值要调。思路可参考 Spangher 等人用「是否头版」当新闻价值的代理标签。</p>
+      </div>
+
+      <div class="callout">
+        <div class="k">给零基础的建议</div>
+        <p>先做 <strong>100 条人工试标</strong>。如果 Kappa 上不了 0.5，说明你的规则还有歧义，这时候去扩数据、上模型都是白费。这一步慢，但省不掉。</p>
+      </div>
+    </section>
+
+    <!-- 05 -->
+    <section id="s5">
+      <span class="num">05</span>
+      <h2>模型：三档路线，从能跑到跑好</h2>
+      <p class="lede">别一上来就 BERT。先跑通基线，每一步的提升都要量得出来。</p>
+
+      <div class="grid3">
+        <div class="card">
+          <div class="tag">L0 · 基线（必做）</div>
+          <h5>TF-IDF + 逻辑回归</h5>
+          <p>几十行代码，几分钟跑完。系数直接可读——能看出模型到底在学哪些词。这是你的「参照系」。</p>
+        </div>
+        <div class="card">
+          <div class="tag">L1 · 升级</div>
+          <h5>中文 BERT 微调</h5>
+          <p>bert-base-chinese 或 chinese-roberta-wwm-ext。小样本下明显更强，但需要 GPU 或耐心等。</p>
+        </div>
+        <div class="card">
+          <div class="tag">L2 · 增强</div>
+          <h5>文本 + 结构化特征</h5>
+          <p>新闻来源、是否含数字/引语、信号词、实体数量、发布时间。用 GBDT 融合。</p>
+        </div>
+      </div>
+
+      <h3>L0 基线长什么样（可以直接拿去跑）</h3>
+      <pre><code>import jieba, pandas as pd
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import classification_report, roc_auc_score
+from sklearn.model_selection import train_test_split
+
+# 1. 读数据：两列 text（新闻标题+正文）、label（1=有跟进, 0=没有）
+df = pd.read_csv("news_labeled.csv")
+df["text"] = df["text"].apply(lambda s: " ".join(jieba.cut(str(s))))  # 中文分词
+
+X_tr, X_te, y_tr, y_te = train_test_split(
+    df["text"], df["label"], test_size=0.2, random_state=42, stratify=df["label"])
+
+# 2. 文字 → 数字
+vec = TfidfVectorizer(ngram_range=(1, 2), min_df=3, max_features=20000)
+Xtr, Xte = vec.fit_transform(X_tr), vec.transform(X_te)
+
+# 3. 训练
+clf = LogisticRegression(max_iter=1000, class_weight="balanced")
+clf.fit(Xtr, y_tr)
+
+# 4. 评估：看 macro-F1 和 AUC，别只看 accuracy
+pred = clf.predict(Xte)
+print(classification_report(y_te, pred, target_names=["无跟进", "有跟进"]))
+print("AUC:", roc_auc_score(y_te, clf.predict_proba(Xte)[:, 1]))
+
+# 5. 看模型学了哪些词
+import numpy as np
+words = np.array(vec.get_feature_names_out()); coef = clf.coef_[0]
+print("最指向「有跟进」的词:", words[coef.argsort()[-20:]])
+print("最指向「无跟进」的词:", words[coef.argsort()[:20]])</code></pre>
+
+      <h3>BERT 微调的三个关键点</h3>
+      <ul>
+        <li><strong>学习率要小</strong>：2e-5 ~ 5e-5。用 1e-3 会把预训练权重冲掉，现象是 loss 先降后炸。</li>
+        <li><strong>截断时保留标题</strong>：BERT 上限 512 token，中文新闻常超长。把标题拼在正文前面再截断，别从中间切。</li>
+        <li><strong>指标别被不均衡骗</strong>：类别不平衡时 accuracy 会虚高。用 <code>macro-F1</code> 做模型选择和早停。</li>
+      </ul>
+
+      <div class="callout">
+        <div class="k">一个可对标的参考</div>
+        <p>Spangher 等人 2021 年用 RoBERTa 预测「一篇文档是否值得成为新闻线索」（代理标签是「是否头版」），在已标注文档上做到 <strong>AUC 0.93</strong>，迁移到未标注语料（法院案件、法案、市议会记录）上 <strong>AUC 0.88</strong>。这说明：<em>用代理标签训练新闻价值模型是走得通的</em>，但跨语料会掉点。</p>
+      </div>
+    </section>
+
+    <!-- 06 -->
+    <section id="s6">
+      <span class="num">06</span>
+      <h2>怎么评估：别被准确率骗了</h2>
+      <p class="lede">这个任务里，「漏掉一条有价值的新闻」比「多看一条没价值的」贵得多。</p>
+
+      <table>
+        <thead><tr><th>指标</th><th>看什么</th><th>为什么</th></tr></thead>
+        <tbody>
+          <tr><td>准确率 Accuracy</td><td>整体判对的比例</td><td>类别不平衡时会虚高，只能当参考</td></tr>
+          <tr><td>精确率 Precision</td><td>判为「有跟进」的里面，真有价值的有多少</td><td>高了说明不乱报</td></tr>
+          <tr><td>召回率 Recall</td><td>真有价值的里面，被找出来多少</td><td><strong>重点看这个</strong>——漏报代价高</td></tr>
+          <tr><td>macro-F1</td><td>两类的 F1 取平均</td><td>对少数类一视同仁，适合不均衡</td></tr>
+          <tr><td>PR-AUC / ROC-AUC</td><td>排序能力</td><td>给编辑排序用，看的是「把好的排前面」的能力</td></tr>
+        </tbody>
+      </table>
+
+      <h4>还要做的三件事</h4>
+      <ul>
+        <li><strong>混淆矩阵</strong>：看错在哪。是「有跟进被判无」（漏）多，还是反过来多。</li>
+        <li><strong>误差分析</strong>：把判错的样本拎出来读一遍，看是规则问题还是模型问题。</li>
+        <li><strong>概率校准</strong>：模型说 0.8，是不是真的有八成？不校准的话，排序会失真。</li>
+      </ul>
+    </section>
+
+    <!-- 07 -->
+    <section id="s7">
+      <span class="num">07</span>
+      <h2>怎么解释：让编辑敢用</h2>
+      <p class="lede">一个说不清理由的判断，编辑部不会用。</p>
+
+      <div class="grid2">
+        <div class="card">
+          <div class="tag">全局</div>
+          <h5>看系数 / SHAP 汇总</h5>
+          <p>TF-IDF + 逻辑回归的系数直接能读：哪些词把新闻推向「有跟进价值」。BERT 可以用 SHAP 做词级归因。</p>
+        </div>
+        <div class="card">
+          <div class="tag">单条</div>
+          <h5>LIME / SHAP 解释</h5>
+          <p>给一条具体新闻，高亮出「因为这几个词，模型觉得它值得跟」。文本任务里用同义词替换做扰动，别直接扰动词向量。</p>
+        </div>
+      </div>
+
+      <h4>用解释去查「捷径」</h4>
+      <p>模型很容易学到表面特征——比如只要出现某个机构名就判「有跟进」。把高频特征词对照回五个信号，检查它学的是不是你真的想让它学的东西。这一步能发现数据里的偏见。</p>
+    </section>
+
+    <!-- 08 -->
+    <section id="s8">
+      <span class="num">08</span>
+      <h2>七步走路线图</h2>
+      <p class="lede">给零编程基础的执行清单。每步都有产出物，做完再进下一步。</p>
+
+      <ol class="steps">
+        <li><b>定义标签</b><span>把「跟进价值」拆成五个信号，写出二分类判定规则。产出：一页纸的标签定义。</span></li>
+        <li><b>收 100 条真实新闻</b><span>从同一个新闻源、同一时间段取，避免来源偏差。产出：原始数据表。</span></li>
+        <li><b>写标注手册 + 双人试标 + 算 Kappa</b><span>两个人独立标，分歧仲裁，补边界案例。产出：Kappa 数值 + 定稿手册。</span></li>
+        <li><b>跑 TF-IDF + 逻辑回归基线</b><span>把上面的代码跑通，记下 macro-F1 / AUC。产出：基线分数。</span></li>
+        <li><b>误差分析 + 迭代标注</b><span>读判错的样本，回头改规则或补数据。产出：改进后的数据集。</span></li>
+        <li><b>上 BERT 微调</b><span>和基线比，看提升多少。没提升就说明数据量不够或标签有噪声。产出：对比表。</span></li>
+        <li><b>写报告 / 做演示</b><span>讲清楚：怎么定义、怎么标、模型学到什么、还有什么没解决。产出：案例报告。</span></li>
+      </ol>
+    </section>
+
+    <!-- 09 -->
+    <section id="s9">
+      <span class="num">09</span>
+      <h2>权威资料分类清单</h2>
+      <p class="lede">按「理论 → 先例 → 数据 → 方法 → 工具」五类整理，每条都附出处和一句话说明。</p>
+
+      <div class="ref-group">
+        <div class="gt">A · 新闻价值理论（为什么这么定义）</div>
+        <div class="ref">
+          <span class="rt"><a href="https://www.tandfonline.com/doi/abs/10.1080/1461670X.2016.1150193" target="_blank">Harcup &amp; O'Neill (2017) What is News? News values revisited (again)</a></span>
+          <span class="rm"><span class="src">Journalism Studies</span> · 15 项新闻价值清单，第 9 项就是「跟进（Follow-up）」——这是「跟进价值」最直接的学理依据。</span>
+        </div>
+        <div class="ref">
+          <span class="rt"><a href="https://www.thepaper.cn/newsdetail_forward_8332529" target="_blank">《重访新闻价值：写给还在背诵「五要素」的你》</a></span>
+          <span class="rm"><span class="src">澎湃新闻</span> · 上面那篇论文的中文译介，把「跟进」放进完整清单里讲清楚了。</span>
+        </div>
+        <div class="ref">
+          <span class="rt"><a href="http://media.people.com.cn/n1/2016/0315/c402797-28201082.html" target="_blank">《基于微博平台的新闻价值评估》</a></span>
+          <span class="rm"><span class="src">人民网</span> · 综述 Galtung &amp; Ruge 的 12 因素与后续研究，并给出新闻价值评价模型的做法。</span>
+        </div>
+        <div class="ref">
+          <span class="rt"><a href="https://www.peopleapp.com/rmharticle/30028404030" target="_blank">《融媒体时代新闻价值取向的演变》</a></span>
+          <span class="rm"><span class="src">人民日报</span> · 中文五要素（时新性/重要性/显著性/接近性/趣味性）的来龙去脉，以及数字时代的新变化。</span>
+        </div>
+        <div class="ref">
+          <span class="rt"><a href="https://paper.people.com.cn/xwzx/html/2014-05/01/content_1460220.htm" target="_blank">《热线新闻如何保持关注度》</a></span>
+          <span class="rm"><span class="src">人民日报</span> · 用一条真实获奖新闻，逐条拆解五个价值要素怎么用——很适合当教学案例。</span>
+        </div>
+        <div class="ref">
+          <span class="rt"><a href="https://baike.baidu.com/item/%E6%96%B0%E9%97%BB%E4%BB%B7%E5%80%BC%E8%A6%81%E7%B4%A0/10832124" target="_blank">新闻价值要素</a></span>
+          <span class="rm"><span class="src">百度百科</span> · 五要素速查，含「名人+寻常事=新闻」这类口诀。</span>
+        </div>
+        <div class="ref">
+          <span class="rt"><a href="https://baike.baidu.com/item/%E8%BF%BD%E8%B8%AA%E6%8A%A5%E9%81%93/22274151" target="_blank">追踪报道（follow-up reporting）</a></span>
+          <span class="rm"><span class="src">百度百科</span> · 追踪报道的定义、九大视角与「报刊有机运动」的理论依据。</span>
+        </div>
+        <div class="ref">
+          <span class="rt"><a href="http://www.qnjz.com/index.php?a=show&catid=33&id=13823" target="_blank">《「跟进」：一种重要的报道方式》</a></span>
+          <span class="rm"><span class="src">青年记者</span> · 把跟进分成同步式、递进式、追踪式、纠错式四种——可以直接当标注时的分类参照。</span>
+        </div>
+        <div class="ref">
+          <span class="rt"><a href="https://media.people.com.cn/BIG5/n/2014/1126/c390954-26099827.html" target="_blank">《如何抢好突发新闻的「第一落点」与「第二落点」》</a></span>
+          <span class="rm"><span class="src">人民网</span> · 「第二落点」的实务解释，跟「跟进价值」是一回事。</span>
+        </div>
+      </div>
+
+      <div class="ref-group">
+        <div class="gt">B · 机器学习做新闻价值预测（别人怎么做的）</div>
+        <div class="ref">
+          <span class="rt"><a href="https://arxiv.org/abs/2104.09653" target="_blank">Spangher et al. (2021) Modeling "Newsworthiness" for Lead-Generation Across Corpora</a></span>
+          <span class="rm"><span class="src">arXiv:2104.09653</span> · 用 RoBERTa 预测「是否头版」作为新闻价值的代理标签，AUC 0.93 / 跨语料 0.88。这个案例最直接的方法先例。</span>
+        </div>
+        <div class="ref">
+          <span class="rt"><a href="https://arxiv.deeppaper.ai/papers/2104.09653v1?locale=zh-CN" target="_blank">上篇的中文摘要</a></span>
+          <span class="rm"><span class="src">DeepPaper</span> · 中文速读版，适合先看这个再看原文。</span>
+        </div>
+        <div class="ref">
+          <span class="rt"><a href="https://lib.imut.edu.cn/articlesearch/web_searchingDetail?id=20470026698" target="_blank">《权威报刊的头版新闻预测及应用研究》（陈明仁，2022）</a></span>
+          <span class="rm"><span class="src">电子科技大学硕士论文</span> · 头版新闻二分类，专门讨论了样本不平衡（加权随机采样）和多模态特征。</span>
+        </div>
+        <div class="ref">
+          <span class="rt"><a href="https://chinaaet.cn/article/3000004039" target="_blank">《基于机器学习的网络媒体热点话题预测方法研究与实现》</a></span>
+          <span class="rm"><span class="src">中国电子技术应用</span> · 特征工程（生动性、关键词等）+ SVM 的完整做法，可当特征设计参考。</span>
+        </div>
+        <div class="ref">
+          <span class="rt"><a href="https://www.unite.ai/zh-cn/can-ai-develop-a-nose-for-news" target="_blank">《人工智能能否培养出新闻感？》</a></span>
+          <span class="rm"><span class="src">Unite.AI</span> · 对新闻价值 AI 的批评性综述：模型在学「以前什么样的东西成了新闻」，可能放大既有偏好。</span>
+        </div>
+      </div>
+
+      <div class="ref-group">
+        <div class="gt">C · 数据与语料</div>
+        <div class="ref">
+          <span class="rt"><a href="http://thuctc.thunlp.org/" target="_blank">THUCNews 中文文本分类数据集</a></span>
+          <span class="rm"><span class="src">清华大学自然语言处理实验室</span> · 74 万篇新闻，14 个类别，2005–2011 新浪 RSS 数据。</span>
+        </div>
+        <div class="ref">
+          <span class="rt"><a href="https://blog.gitcode.com/9754891e00a3c261cb824e616a40ca91.html" target="_blank">THUCNews 6.5 万条子集（已切分 train/val/test）</a></span>
+          <span class="rm"><span class="src">GitCode</span> · 10 类均衡，拿来就能跑，适合练手。</span>
+        </div>
+        <div class="ref">
+          <span class="rt"><a href="https://hub.baai.ac.cn/view/40020" target="_blank">中文互联网语料库 CCI 3.0</a></span>
+          <span class="rm"><span class="src">智源研究院</span> · 1000GB、2.68 亿网页的大规模中文语料，含新闻。</span>
+        </div>
+      </div>
+
+      <div class="ref-group">
+        <div class="gt">D · 方法：文本分类与数据标注</div>
+        <div class="ref">
+          <span class="rt"><a href="https://bbs.huaweicloud.com/blogs/501920" target="_blank">《BERT 中文新闻分类实战：THUCNews 十分类的几个关键点》</a></span>
+          <span class="rm"><span class="src">华为云社区</span> · 三个最容易被忽略的细节：截断策略、学习率、macro-F1。</span>
+        </div>
+        <div class="ref">
+          <span class="rt"><a href="https://cloud.baidu.com/article/6386247" target="_blank">《文本分类：从理论到实践的深度解析》</a></span>
+          <span class="rm"><span class="src">百度智能云</span> · 标注规范、样本量建议、Kappa 阈值，全流程概览。</span>
+        </div>
+        <div class="ref">
+          <span class="rt"><a href="https://aiknowledge.cn/article/22008-2-3-%E6%A0%87%E6%B3%A8%E8%B4%A8%E9%87%8F%E4%B8%8E%E4%BD%93%E7%B3%BB" target="_blank">标注质量与体系</a></span>
+          <span class="rm"><span class="src">aiknowledge.cn</span> · 标注手册的六要素：任务定义、量表、正反例、边界规则、流程、仲裁。</span>
+        </div>
+        <div class="ref">
+          <span class="rt"><a href="https://aiknowledge.cn/article/74842-3-2-%E6%A0%87%E6%B3%A8%E8%A7%84%E8%8C%83%E4%B8%8E%E4%B8%80%E8%87%B4%E6%80%A7" target="_blank">标注规范与一致性</a></span>
+          <span class="rm"><span class="src">aiknowledge.cn</span> · Cohen's Kappa 的公式、为什么一致率会骗人、可直接跑的 Kappa 脚本。</span>
+        </div>
+        <div class="ref">
+          <span class="rt"><a href="https://gaos6e.github.io/AI-Agent-Engineer/zh-CN/%E6%95%B0%E6%8D%AE%E5%B7%A5%E7%A8%8B%E4%B8%8E%E6%96%87%E6%A1%A3%E8%A7%A3%E6%9E%90/05-%E9%AB%98%E8%B4%A8%E9%87%8F%E6%95%B0%E6%8D%AE%E6%A0%87%E6%B3%A8%E4%B8%8E%E9%BB%84%E9%87%91%E8%AF%84%E6%B5%8B%E9%9B%86%E5%BB%BA%E8%AE%BE" target="_blank">高质量数据标注与黄金评测集建设</a></span>
+          <span class="rm"><span class="src">GitHub Pages</span> · 双盲试标 → 算 Kappa → 仲裁 → 修订指南的闭环流程。</span>
+        </div>
+      </div>
+
+      <div class="ref-group">
+        <div class="gt">E · 可解释性与工具</div>
+        <div class="ref">
+          <span class="rt"><a href="https://shap.readthedocs.io/en/latest/example_notebooks/text_examples/sentiment_analysis/Emotion%20classification%20multiclass%20example.html" target="_blank">SHAP 官方示例：BERT 文本分类归因</a></span>
+          <span class="rm"><span class="src">SHAP 文档</span> · 直接可跑，看每个词对预测的贡献。</span>
+        </div>
+        <div class="ref">
+          <span class="rt"><a href="https://shap.readthedocs.io/en/latest/example_notebooks/tabular_examples/linear_models/Sentiment%20Analysis%20with%20Logistic%20Regression.html" target="_blank">SHAP 官方示例：TF-IDF + 逻辑回归</a></span>
+          <span class="rm"><span class="src">SHAP 文档</span> · 正好对应 L0 基线，教你怎么读词级贡献。</span>
+        </div>
+        <div class="ref">
+          <span class="rt"><a href="https://github.com/marcotcr/lime" target="_blank">LIME</a></span>
+          <span class="rm"><span class="src">GitHub</span> · 局部可解释性工具，支持文本分类。</span>
+        </div>
+        <div class="ref">
+          <span class="rt"><a href="https://www.peopleapp.com/rmharticle/30030091335" target="_blank">《6 个机器学习可解释性框架》</a></span>
+          <span class="rm"><span class="src">人民号</span> · SHAP / LIME / InterpretML 等工具的中文速览。</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 10 -->
+    <section id="s10">
+      <span class="num">10</span>
+      <h2>关键数字与常见坑</h2>
+      <p class="lede">做之前先记住这几条，能省掉大量返工。</p>
+
+      <h3>速查表</h3>
+      <table>
+        <thead><tr><th>项</th><th>数值</th><th>出处</th></tr></thead>
+        <tbody>
+          <tr><td>Kappa 合格线</td><td>≥ 0.6（0.8 以上算优）</td><td>Landis &amp; Koch</td></tr>
+          <tr><td>Kappa 低于此值先改手册</td><td>0.4 ~ 0.5</td><td>标注工程实践</td></tr>
+          <tr><td>BERT 微调学习率</td><td>2e-5 ~ 5e-5</td><td>华为云实战文</td></tr>
+          <tr><td>THUCNews 10 类 BERT 准确率区间</td><td>88% ~ 93%</td><td>同上</td></tr>
+          <tr><td>新闻价值预测参考 AUC</td><td>0.93（同分布）/ 0.88（跨语料）</td><td>Spangher et al. 2021</td></tr>
+          <tr><td>THUCNews 规模</td><td>74 万篇，14 类</td><td>清华 NLP 实验室</td></tr>
+        </tbody>
+      </table>
+
+      <h3>五个最常见的坑</h3>
+      <ol>
+        <li><strong>拿「新闻价值」当「跟进价值」。</strong>两者相关但不等价，混用会导致标签边界模糊、Kappa 上不去。</li>
+        <li><strong>只看准确率。</strong>类别不平衡时，全猜多数类也能拿到好看的 accuracy。用 macro-F1 和召回率。</li>
+        <li><strong>Kappa 低就去换人 / 换模型。</strong>第一嫌疑人永远是指南：档位太多、判据含糊、缺正反例。</li>
+        <li><strong>一上来就 BERT。</strong>没有基线，你不知道 92% 到底算不算好。先跑 TF-IDF + LR。</li>
+        <li><strong>把模型当裁决者。</strong>它的定位是排序和提示，最终判断必须留给人。而且它学的是「过去的编辑怎么判」，会放大既有偏好。</li>
+      </ol>
+    </section>
+
+  </main>
+</div>
+
+<footer>
+  <p>资料整理自公开搜索结果，链接未逐一实测，引用请以原文为准。本页为案例设计参考，不构成对具体新闻价值判断的标准。</p>
+</footer>
+
+<script id="model-data" type="application/json">{"meta": {"n_train": 168, "n_test": 43, "acc_train": 1.0, "acc_test": 0.907, "features": 4000}, "vocab": ["，", "某", "某地", "地", "举", "被", "一", "某地一", "地一", "举办", "品", "办", "某地举", "地举办", "地举", "出", "品牌", "牌", "某品牌", "某品", "发", "人", "市", "新", "门", "业", "生", "报", "手", "客", "节", "学", "场", "民", "游", "，市", "布", "查", "公", "游客", "节，", "部", "费", "区", "台", "部门", "发布", "平台", "校", "电", "主", "推", "平", "司", "推出", "指", "管", "调", "求", "回", "开", "明", "行", "应", "不", "学生", "投诉", "调查", "被指", "公司", "要", "收", "投", "诉", "小", "方", "网", "物", "观", "演", "称", "高", "将", "会", "，市民", "某歌手", "某明星", "要求", "市民", "介入", "某歌", "歌手", "某明", "明星", "回应", "家", "已", "介", "入", "歌", "大", "星", "体", "，游客", "某电", "费，", "，游", "企业", "长", "质", "用", "食", "机", "影", "曝", "者", "款", "光", "商", "动", "企", "管部门", "某电影", "发布新", "品牌推", "牌推出", "，平台", "监管", "管部", "，学", "电影", "布新", "品，", "被曝", "牌推", "，平", "举行", "疑", "监", "上", "车", "通", "处", "队", "宣", "售", "花", "工", "气", "院", "消", "照", "点", "在", "好", "检", "路", "景", "合", "集", "店", "员", "，市场", "市场监", "场监管", "监管部", "，学生", "，居民", "某高校", "质疑", "市场", "场监", "小区", "，居", "居民", "正在", "景区", "某高", "高校", "业主", "举报", "报，", "称将", "曝光", "新品", "消费", "购", "定", "教", "格", "包", "创", "赞", "理", "排", "警", "红", "假", "展", "健", "文", "医", "居", "评", "异", "正", "线", "日", "年", "美", "赛", "票", "品牌发", "牌发布", "推出新", "高校举", "，业主", "某平台", "节，游", "被举报", "被曝光", "平台称", "台称将", "，消费", "消费者", "举行，", "，家", "食堂", "牌发", "乱收", "通报", "医院", "收费", "晒出", "出新", "校举", "，业", "集体", "某平", "快递", "现场", "被举", "台称", "，消", "费者", "行，", "过", "期", "停", "堂", "映", "获", "乱", "：", "事", "故", "两", "子", "伤", "量", "灯", "引", "多", "晒", "吃", "房", "违", "保", "官", "拒", "礼", "老", "装", "粉", "核", "快", "递", "分", "现", "嘉", "约", "加", "海", "联", "外", "育", "失", "天", "巡", "委", "名", "直", "运", "精", "，家长", "，用户", "民投诉", "，警方", "部门介", "门介入", "歌手新", "收费，", "者要求", "，网友", "出异物", "异物，", "某景区", "校举办", "回应将", "乱收费", "举报，", "新品，", "，教育", "教育局", "演唱会", "，粉丝", "某公司", "学校", "家长", "过期", "，用", "用户", "，主", "主创", "民投", "处理", "咖啡", "男子", "人，", "，警", "警方", "网红", "虚假", "门介", "手新", "造型", "者要", "照，", "，网", "网友", "点赞", "好评", "出异", "异物", "物，", "，校", "上线", "某景", "体验", "礼，", "司机", "老人", "应将", "核实", "嘉宾", "培训", "海报", "立案", "，教", "教育", "育局", "赛，", "场，", "演唱", "唱会", "，粉", "粉丝", "某公", "人气", "骑手", "不合", "制", "责", "菜", "价", "户", "告", "结", "咖", "啡", "馆", "限", "饮", "时", "男", "虚", "专", "味", "造", "型", "重", "患", "看", "友", "还", "烟", "进", "号", "数", "风", "封", "化", "参", "污", "打", "婚", "目", "验", "典", "刷", "交", "载", "庆", "实", "卫", "艺", "宾", "培", "训", "城", "立", "案", "作", "骗", "同", "了", "局", "师", "罚", "唱", "丝", "自", "水", "片", "职", "彩", "规", "十", "度", "致", "骑", "卡", "使用过", "用过期", "部门责", "门责令", "用户要", "户要求", "电影首", "影首映", "，主创", "市民投", "通报：", "馆推出", "推出限", "地一男", "一男子", "人，警", "警方已", "虚假宣", "假宣传", "宣传，", "传，市", "介入调", "入调查", "新专辑", "举办花", "举办菊", "办菊花", "，造型", "，患者", "举办灯", "办灯光", "秀，市", "照，网", "获好评", "某医院", "明星发", "星发布", "方回应", "地一开", "一开发", "开发商", "文化节", "化节，", "押金，", "被查，", "，环保", "环保部", "保部门", "歌手发", "手发布", "歌上线", "晒出婚", "出婚纱", "婚纱照", "地一企", "一企业", "毕业典", "业典礼", "典礼，", "手新歌", "上线，", "扰民，", "民，居", "司机拒", "，包装", "物，企", "，企业", "正在核", "主集体", "地一小", "一小区", "举办美", "办美食", "地一快", "一快递", "暴力分", "力分拣", "，现场", "某综艺", "，嘉宾", "，校长", "被约谈", "培训机", "训机构", "要求退", "发海报", "报，城", "快递公", "递公司", "明星晒", "星晒出", "出新品", "品，外", "，外观", "学食堂", "育局调", "局调查", "大赛，", "，观众", "曝光，", "光，平", "加场，", "歌手演", "手演唱", "费者投", "者投诉", "，卫健", "卫健委", "委介入", "举办风", "办风筝", "马拉松", "称正在", "称将核", "将核实", "会举行", "费，消", "网约车", "人气高", "被投诉", "投诉，", "平台骑", "台骑手", "运动会", "景区游", "区游客", "游客打", "客打卡", "品牌新", "消费，", "费者要", "故障致", "游客被", "不合格", "强制", "购买", "使用", "用过", "门责", "责令", "价格", "手机", "户要", "影首", "首映", "获赞", "报：", "事故", "结束", "人被", "馆推", "出限", "限定", "排队", "小时", "一男", "方已", "假宣", "宣传", "传，", "入调", "新专", "专辑", "售，", "办花", "展，", "味，", "担忧", "办菊", "菊花", "，造", "，患", "患者", "款，", "开售", "办灯", "灯光", "秀，", "观看", "烧烤", "业，", "油烟", "获好", "某医", "崩溃", "表演", "演，", "星发", "吃出", "方回", "已封", "公布", "一开", "开发", "发商", "拖欠", "文化", "化节", "押金", "金，", "出席", "活动", "被查", "查，", "，环", "环保", "保部", "手发", "歌上", "官宣", "出婚", "婚纱", "纱照", "一企", "拒不", "，人", "毕业", "业典", "典礼", "新歌", "线，", "异味", "扰民", "民，", "公交", "机拒", "拒载", "，包", "包装", "检出", "，企", "在核", "主集", "维权", "会，", "发生", "一小", "办美", "美食", "一快", "暴力", "力分", "分拣", "，现", "某综", "综艺", "节目", "，嘉", "校长", "被约", "约谈", "训机", "机构", "求退", "发海", "，城", "涉事", "展示", "被骗", "报警", "，两", "药店", "递公", "星晒", "，外", "外观", "学食", "局调", "拍照", "大赛", "，观", "观众", "商家", "光，", "巡演", "加场", "大学", "手演", "擅自", "者投", "，卫", "卫健", "健委", "委介", "办风", "风筝", "壮观", "没人", "物业", "城市", "马拉", "拉松", "称正", "将核", "求职", "生日", "会举", "员工", "违规", "年度", "网约", "约车", "直播", "气高", "被投", "诉，", "区门", "个月", "职被", "会开", "，门", "门票", "台骑", "协商", "运动", "动会", "区游", "伤，", "联名", "客打", "打卡", "牌新", "外卖", "故障", "障致", "客被", "合格", "账号", "封禁", "强", "买", "餐", "使", "材", "令", "饭", "鼓", "首", "后", "未", "解", "束", "相", "关", "货", "传", "辑", "预", "销", "赏", "放", "担", "忧", "菊", "糕", "道", "罄", "秀", "旅", "楼", "烧", "烤", "营", "油", "室", "色", "系", "崩", "溃", "表", "样", "送", "乐", "阵", "容", "拖", "欠", "空", "租", "押", "金", "席", "活", "环", "整", "纱", "夜", "项", "支", "社", "毕", "扰", "维", "权", "选", "梯", "暴", "力", "拣", "招", "热", "标", "综", "谈", "构", "退", "组", "涉", "技", "示", "万", "药", "满", "中", "拍", "众", "单", "抢", "擅", "受", "筝", "面", "壮", "的", "三", "没", "马", "拉", "松", "跑", "最", "破", "纪", "遗", "园", "情", "援", "修", "迷", "祝", "五", "银", "云", "议", "播", "个", "月", "协", "全", "秋", "摔", "黄", "有", "式", "卖", "偿", "障", "服", "账", "禁", "某学校", "学校强", "校强制", "强制学", "制学生", "学生购", "生购买", "购买指", "买指定", "指定教", "定教辅", "教辅，", "辅，家", "家长质", "长质疑", "某餐厅", "餐厅使", "厅使用", "过期食", "期食材", "食材，", "材，市", "责令停", "令停业", "某地学", "地学校", "学校食", "校食堂", "食堂饭", "堂饭菜", "饭菜价", "菜价格", "价格上", "格上调", "上调，", "调，学", "学生质", "生质疑", "品牌手", "牌手机", "手机电", "机电池", "电池鼓", "池鼓包", "鼓包，", "包，用", "要求召", "求召回", "首映，", "映，主", "主创到", "创到场", "布新广", "新广告", "广告，", "告，创", "，创意", "创意获", "意获赞", "某地停", "地停车", "停车费", "车费乱", "费乱收", "乱收，", "收，市", "投诉后", "诉后仍", "后仍未", "仍未解", "未解决", "某地通", "地通报", "报：事", "：事故", "事故调", "故调查", "调查已", "查已结", "已结束", "结束，", "束，相", "，相关", "相关责", "关责任", "责任人", "任人被", "人被处", "被处理", "某咖啡", "咖啡馆", "啡馆推", "出限定", "限定饮", "定饮品", "饮品，", "品，排", "，排队", "排队两", "队两小", "两小时", "男子持", "子持刀", "持刀伤", "刀伤人", "伤人，", "方已控", "已控制", "控制嫌", "制嫌疑", "嫌疑人", "网红带", "红带货", "带货被", "货被指", "被指虚", "指虚假", "手新专", "专辑预", "辑预售", "预售，", "售，销", "，销量", "销量登", "量登顶", "办花灯", "花灯展", "灯展，", "展，市", "市民赏", "民赏灯", "学校附", "校附近", "附近工", "近工厂", "工厂排", "厂排放", "排放刺", "放刺鼻", "刺鼻气", "鼻气味", "气味，", "味，家", "家长担", "长担忧", "担忧孩", "忧孩子", "孩子健", "子健康", "菊花展", "花展，", "展，吸", "，吸引", "吸引大", "引大量", "大量游", "量游客", "某博物", "博物馆", "物馆推", "推出文", "出文创", "文创雪", "创雪糕", "雪糕，", "糕，造", "造型可", "型可爱", "医院被", "院被曝", "被曝重", "曝重复", "重复收", "复收费", "费，患", "患者要", "要求公", "求公开", "公开收", "开收费", "收费明", "费明细", "小区消", "区消防", "消防通", "防通道", "通道被", "道被占", "被占用", "占用，", "用，居", "居民多", "民多次", "多次反", "次反映", "出限量", "限量款", "量款，", "款，开", "，开售", "开售即", "售即罄", "灯光秀", "光秀，", "市民驻", "民驻足", "驻足观", "足观看", "某网红", "网红晒", "红晒出", "晒出旅", "出旅行", "旅行照", "行照，", "网友点", "友点赞", "楼下烧", "下烧烤", "烧烤摊", "烤摊凌", "摊凌晨", "凌晨还", "晨还在", "还在营", "在营业", "营业，", "业，油", "，油烟", "油烟飘", "烟飘进", "飘进卧", "进卧室", "出新配", "新配色", "配色，", "色，颜", "，颜值", "颜值获", "值获好", "医院挂", "院挂号", "挂号系", "号系统", "系统崩", "统崩溃", "崩溃，", "溃，患", "患者排", "者排队", "排队数", "队数小", "数小时", "举办民", "办民俗", "民俗表", "俗表演", "表演，", "演，游", "游客围", "客围观", "布新写", "新写真", "写真，", "真，风", "，风格", "风格清", "格清新", "学生食", "生食堂", "食堂吃", "堂吃出", "吃出异", "物，校", "，校方", "校方回", "回应称", "应称已", "称已封", "已封存", "封存样", "存样本", "样本送", "本送检", "举办音", "办音乐", "音乐节", "乐节，", "节，阵", "，阵容", "阵容公", "容公布", "发商拖", "商拖欠", "拖欠工", "欠工程", "工程款", "程款，", "款，工", "，工人", "工人讨", "人讨薪", "某小区", "小区高", "区高空", "高空坠", "空坠物", "坠物砸", "物砸伤", "砸伤路", "伤路人", "路人，", "警方正", "方正在", "正在调", "在调查", "举办文", "办文化", "节，市", "市民参", "民参与", "租房平", "房平台", "平台被", "台被指", "被指克", "指克扣", "克扣押", "扣押金", "金，租", "，租客", "租客投", "客投诉", "投诉无", "诉无门", "布新系", "新系列", "系列，", "列，代", "，代言", "代言人", "言人出", "人出席", "出席活", "席活动", "某企业", "企业违", "业违法", "违法排", "法排污", "排污被", "污被查", "查，环", "责令整", "令整改", "布新专", "专辑，", "辑，主", "，主打", "主打歌", "打歌上", "明星官", "星官宣", "官宣结", "宣结婚", "结婚，", "婚，晒", "，晒出", "景区推", "区推出", "推出夜", "出夜游", "夜游项", "游项目", "项目，", "目，游", "游客体", "客体验", "体验良", "验良好", "企业拒", "业拒不", "拒不支", "不支付", "支付劳", "付劳动", "劳动报", "动报酬", "报酬，", "酬，人", "，人社", "人社部", "社部门", "举办毕", "办毕业", "礼，学", "学生合", "生合影", "新歌上", "线，评", "，评论", "评论区", "论区刷", "区刷屏", "地一化", "一化工", "化工企", "工企业", "企业异", "业异味", "异味扰", "味扰民", "居民要", "民要求", "要求搬", "求搬迁", "某地公", "地公交", "公交司", "交司机", "机拒载", "拒载老", "载老人", "老人，", "人，公", "，公司", "公司回", "司回应", "应将调", "将调查", "推出节", "出节日", "节日限", "日限定", "限定，", "定，包", "包装喜", "装喜庆", "品牌奶", "牌奶粉", "奶粉被", "粉被指", "被指检", "指检出", "检出异", "企业回", "业回应", "回应正", "应正在", "在核实", "某楼盘", "楼盘延", "盘延期", "延期交", "期交房", "交房半", "房半年", "半年，", "年，业", "业主集", "集体维", "体维权", "平台大", "台大数", "大数据", "数据杀", "据杀熟", "杀熟引", "熟引质", "引质疑", "质疑，", "疑，用", "要求解", "求解释", "举办农", "办农产", "农产品", "产品展", "品展销", "展销会", "销会，", "会，市", "市民选", "民选购", "地一医", "一医院", "医院发", "院发生", "发生医", "生医患", "医患纠", "患纠纷", "纠纷，", "纷，双", "，双方", "双方各", "方各执", "各执一", "执一词", "小区电", "区电梯", "电梯年", "梯年检", "年检过", "检过期", "过期，", "期，居", "居民担", "民担忧", "美食节", "食节，", "游客品", "客品尝", "品尝特", "尝特色", "特色小", "色小吃", "快递网", "递网点", "网点暴", "点暴力", "分拣，", "拣，总", "，总部", "总部回", "部回应", "举办社", "办社团", "社团招", "团招新", "招新，", "新，现", "现场热", "场热闹", "地一网", "一网红", "网红店", "红店被", "店被指", "被指卫", "指卫生", "卫生不", "生不达", "不达标", "达标，", "标，市", "部门检", "门检查", "综艺节", "艺节目", "节目收", "目收官", "收官，", "官，嘉", "嘉宾发", "宾发文", "发文告", "文告别", "某地小", "地小学", "小学乱", "学乱收", "收费被", "费被查", "查，校", "校长被", "长被约", "某培训", "机构突", "构突然", "突然关", "然关门", "关门，", "门，家", "家长要", "长要求", "求退还", "退还学", "还学费", "综艺嘉", "艺嘉宾", "嘉宾官", "宾官宣", "官宣加", "宣加盟", "加盟，", "盟，节", "，节目", "节目组", "目组发", "组发海", "举办烟", "办烟花", "烟花秀", "花秀，", "市民观", "民观看", "小区违", "区违建", "违建被", "建被举", "，城管", "城管称", "管称将", "称将拆", "将拆除", "某市通", "市通报", "报：已", "：已成", "已成立", "成立联", "立联合", "联合调", "合调查", "调查组", "查组，", "组，对", "，对涉", "对涉事", "涉事企", "事企业", "企业立", "业立案", "立案调", "案调查", "举办科", "办科技", "科技节", "技节，", "节，学", "学生展", "生展示", "展示作", "示作品", "老人购", "人购买", "购买保", "买保健", "保健品", "健品被", "品被骗", "被骗数", "骗数万", "数万元", "万元，", "元，家", "，家属", "家属报", "属报警", "报警求", "警求助", "同一款", "一款药", "款药，", "药，两", "，两家", "两家药", "家药店", "药店价", "店价格", "价格差", "格差了", "差了一", "了一倍", "公司暴", "司暴力", "分拣被", "拣被曝", "某地宣", "地宣布", "宣布：", "布：专", "：专项", "专项整", "项整治", "整治行", "治行动", "行动圆", "动圆满", "圆满结", "满结束", "晒出健", "出健身", "健身照", "身照，", "照，身", "，身材", "身材管", "材管理", "管理获", "理获赞", "外观获", "观获好", "地一中", "一中学", "中学食", "食堂被", "堂被指", "被指使", "指使用", "过期米", "期米，", "米，教", "办花海", "花海节", "海节，", "游客拍", "客拍照", "品牌汽", "牌汽车", "汽车被", "车被指", "被指刹", "指刹车", "刹车失", "车失灵", "失灵，", "灵，车", "，车主", "车主集", "集体投", "体投诉", "美食大", "食大赛", "赛，厨", "，厨师", "厨师同", "师同台", "同台竞", "台竞技", "电影点", "影点映", "点映开", "映开启", "开启，", "启，观", "观众好", "众好评", "平台商", "台商家", "商家刷", "家刷单", "刷单被", "单被曝", "称将处", "将处罚", "举办龙", "办龙舟", "龙舟赛", "舟赛，", "赛，锣", "，锣鼓", "锣鼓喧", "鼓喧天", "某乐队", "乐队巡", "队巡演", "巡演加", "演加场", "场，票", "，票务", "票务平", "务平台", "平台崩", "台崩溃", "某大学", "大学食", "食堂推", "堂推出", "出新菜", "新菜品", "菜品，", "品，学", "学生点", "生点赞", "唱会加", "会加场", "场，粉", "粉丝抢", "丝抢票", "快递员", "递员擅", "员擅自", "擅自将", "自将包", "将包裹", "包裹放", "裹放驿", "放驿站", "驿站，", "站，消", "医院医", "院医生", "医生收", "生收受", "收受红", "受红包", "红包被", "包被举", "报，卫", "健委介", "风筝大", "筝大赛", "赛，场", "，场面", "场面壮", "面壮观", "举办体", "办体育", "体育嘉", "育嘉年", "嘉年华", "年华，", "华，市", "市民体", "民体验", "这条街", "条街的", "街的井", "的井盖", "井盖不", "盖不见", "不见了", "见了，", "了，已", "，已经", "已经三", "经三天", "三天没", "天没人", "没人管", "某地物", "地物业", "物业擅", "业擅自", "擅自停", "自停水", "停水停", "水停电", "停电，", "电，业", "业主报", "主报警", "举办集", "办集体", "集体婚", "体婚礼", "婚礼，", "礼，新", "，新人", "新人浪", "人浪漫", "浪漫宣", "漫宣誓", "某城市", "城市马", "市马拉", "拉松鸣", "松鸣枪", "鸣枪开", "枪开跑", "开跑，", "跑，两", "，两万", "两万人", "万人参", "人参赛", "品牌饮", "牌饮料", "饮料被", "料被指", "被指喝", "指喝出", "喝出异", "企业称", "业称正", "在核查", "布新款", "新款手", "款手机", "手机，", "机，搭", "，搭载", "搭载最", "载最新", "最新芯", "新芯片", "男子网", "子网购", "网购遇", "购遇假", "遇假货", "假货，", "货，平", "公司虚", "司虚假", "虚假招", "假招聘", "招聘被", "聘被指", "被指骗", "指骗简", "骗简历", "简历，", "历，求", "，求职", "求职者", "职者质", "者质疑", "某电视", "电视剧", "视剧收", "剧收视", "收视破", "视破纪", "破纪录", "纪录，", "录，剧", "，剧方", "剧方发", "方发海", "地一饭", "一饭店", "饭店油", "店油烟", "油烟扰", "烟扰民", "居民投", "举办非", "办非遗", "非遗市", "遗市集", "市集，", "集，手", "，手艺", "手艺人", "艺人现", "人现场", "现场展", "场展示", "某动物", "动物园", "物园大", "园大熊", "大熊猫", "熊猫过", "猫过生", "过生日", "生日，", "日，吃", "，吃上", "吃上竹", "上竹笋", "竹笋蛋", "笋蛋糕", "电影主", "影主创", "主创路", "创路演", "路演，", "演，观", "观众热", "众热情", "明星生", "星生日", "生日会", "日会举", "行，粉", "粉丝应", "丝应援", "装修公", "修公司", "公司跑", "司跑路", "跑路，", "路，多", "，多名", "多名业", "名业主", "业主损", "主损失", "损失惨", "失惨重", "某球队", "球队夺", "队夺得", "夺得联", "得联赛", "联赛冠", "赛冠军", "冠军，", "军，球", "，球迷", "球迷庆", "迷庆祝", "风筝节", "筝节，", "节，天", "，天空", "天空五", "空五彩", "五彩斑", "彩斑斓", "地一驾", "一驾校", "驾校教", "校教练", "教练索", "练索要", "索要好", "要好处", "好处费", "处费，", "费，学", "，学员", "学员举", "员举报", "举办啤", "办啤酒", "啤酒烧", "酒烧烤", "烧烤节", "烤节，", "节，人", "，人气", "人气火", "气火爆", "品牌家", "牌家电", "家电售", "电售后", "售后乱", "后乱收", "地一银", "一银行", "银行员", "行员工", "员工违", "工违规", "违规操", "规操作", "操作，", "作，监", "，监管", "监管介", "管介入", "今日天", "日天气", "天气：", "气：晴", "：晴转", "晴转多", "转多云", "多云，", "云，最", "，最高", "最高气", "高气温", "气温二", "温二十", "二十六", "十六度", "校举行", "举行毕", "行毕业", "礼，校", "校长寄", "长寄语", "寄语毕", "语毕业", "毕业生", "品牌年", "牌年度", "年度盛", "度盛典", "盛典举", "典举行", "行，嘉", "嘉宾云", "宾云集", "地一养", "一养老", "养老院", "老院虐", "院虐待", "虐待老", "待老人", "老人被", "人被曝", "约车乘", "车乘客", "乘客遗", "客遗失", "遗失物", "失物品", "物品，", "品，司", "，司机", "机拒不", "拒不归", "不归还", "归还引", "还引争", "引争议", "布新品", "品，直", "，直播", "直播间", "播间人", "间人气", "首映礼", "映礼举", "礼举行", "行，主", "主创亮", "创亮相", "某地出", "地出租", "出租车", "租车拒", "车拒载", "拒载被", "载被投", "诉，运", "，运管", "运管部", "部门回", "门回应", "外观精", "观精致", "小区门", "区门口", "门口的", "口的路", "的路灯", "路灯坏", "灯坏了", "坏了两", "了两个", "两个月", "个月，", "月，一", "，一直", "一直没", "直没人", "没人修", "男子求", "子求职", "求职被", "职被要", "被要求", "要求缴", "求缴纳", "缴纳培", "纳培训", "培训费", "训费，", "费，涉", "，涉事", "涉事公", "事公司", "公司已", "司已被", "已被约", "歌手巡", "手巡回", "巡回演", "回演唱", "唱会开", "会开票", "开票，", "票，门", "，门票", "门票十", "票十分", "十分钟", "分钟售", "钟售罄", "大学生", "学生兼", "生兼职", "兼职被", "职被骗", "被骗押", "骗押金", "金，警", "方已立", "已立案", "纱照，", "网友祝", "友祝福", "地一平", "一平台", "骑手集", "手集体", "集体抗", "体抗议", "抗议，", "议，平", "平台回", "台回应", "应将协", "将协商", "企业发", "业发生", "发生安", "生安全", "安全事", "全事故", "事故，", "故，应", "，应急", "应急部", "急部门", "部门调", "门调查", "举办咖", "办咖啡", "咖啡节", "啡节，", "节，香", "，香气", "香气四", "气四溢", "唱会现", "会现场", "现场，", "场，全", "，全场", "全场大", "场大合", "大合唱", "电影票", "影票房", "票房破", "房破五", "破五亿", "五亿，", "亿，片", "，片方", "片方庆", "方庆功", "举办秋", "办秋季", "秋季运", "季运动", "动会，", "会，学", "学生踊", "生踊跃", "踊跃参", "跃参加", "明星工", "星工作", "工作室", "作室发", "室发布", "发布声", "布声明", "声明，", "明，否", "，否认", "否认恋", "认恋情", "举办马", "办马拉", "拉松，", "松，选", "，选手", "选手冲", "手冲线", "地一景", "一景区", "游客摔", "客摔伤", "摔伤，", "伤，景", "，景区", "景区称", "区称正", "正在协", "在协商", "品牌联", "牌联名", "联名款", "名款开", "款开售", "开售，", "售，门", "，门店", "门店排", "店排长", "排长队", "某地自", "地自来", "自来水", "来水发", "水发黄", "发黄有", "黄有异", "有异味", "异味，", "味，居", "居民不", "民不敢", "不敢饮", "敢饮用", "推出联", "出联名", "联名咖", "名咖啡", "咖啡，", "啡，包", "包装精", "装精美", "某地银", "地银杏", "银杏叶", "杏叶变", "叶变黄", "变黄，", "黄，游", "打卡拍", "卡拍照", "牌新店", "新店开", "店开业", "开业，", "业，剪", "，剪彩", "剪彩仪", "彩仪式", "仪式举", "式举行", "公司发", "司发布", "发布年", "布年度", "年度财", "度财报", "财报，", "报，营", "，营收", "营收同", "收同比", "同比增", "比增长", "增长百", "长百分", "百分之", "分之十", "外卖骑", "卖骑手", "骑手送", "手送餐", "送餐途", "餐途中", "途中受", "中受伤", "受伤，", "伤，平", "称将跟", "将跟进", "跟进处", "进处理", "景区门", "区门票", "门票涨", "票涨价", "涨价引", "价引游", "引游客", "游客不", "客不满", "不满，", "满，官", "，官方", "官方回", "应将评", "将评估", "地一村", "一村支", "村支书", "支书被", "书被举", "举报贪", "报贪污", "贪污，", "污，纪", "，纪委", "纪委介", "某地教", "地教师", "教师有", "师有偿", "有偿补", "偿补课", "补课被", "课被举", "报，教", "地一美", "一美容", "美容院", "容院诱", "院诱导", "诱导消", "导消费", "求退款", "发商精", "商精装", "精装房", "装房质", "房质量", "质量问", "量问题", "问题多", "题多，", "多，业", "业主维", "主维权", "景区缆", "区缆车", "缆车故", "车故障", "障致游", "致游客", "客被困", "被困，", "困，救", "，救援", "救援正", "援正在", "正在进", "在进行", "公司丢", "司丢失", "丢失快", "失快件", "快件，", "件，客", "，客服", "客服推", "服推诿", "某演员", "演员红", "员红毯", "红毯造", "毯造型", "造型惊", "型惊艳", "惊艳，", "艳，网", "网友直", "友直呼", "直呼好", "呼好看", "发布巡", "布巡演", "巡演海", "演海报", "海报，", "，城市", "城市名", "市名单", "名单公", "单公布", "灯光节", "光节，", "节，夜", "，夜景", "夜景迷", "景迷人", "幼儿园", "儿园老", "园老师", "老师被", "师被指", "被指体", "指体罚", "体罚学", "罚学生", "学生，", "生，教", "育局介", "局介入", "菊花文", "花文化", "游客赏", "客赏花", "明星出", "星出席", "出席品", "席品牌", "品牌活", "牌活动", "活动，", "动，造", "造型优", "型优雅", "地一市", "一市场", "市场检", "场检出", "检出不", "出不合", "合格蔬", "格蔬菜", "蔬菜，", "菜，市", "部门处", "门处置", "骑手超", "手超时", "超时被", "时被罚", "被罚，", "罚，骑", "，骑手", "骑手称", "手称规", "称规则", "规则不", "则不合", "不合理", "新歌M", "歌MV", "MV上", "V上线", "线，画", "，画面", "画面唯", "面唯美", "外卖吃", "卖吃出", "吃出蟑", "出蟑螂", "蟑螂，", "螂，消", "要求商", "求商家", "商家赔", "家赔偿", "某地医", "地医保", "医保定", "保定点", "定点药", "点药店", "药店违", "店违规", "违规刷", "规刷卡", "刷卡被", "卡被通", "被通报", "牌新品", "新品发", "品发布", "发布会", "布会举", "行，现", "现场体", "场体验", "体验区", "验区人", "区人气", "地一公", "一公交", "公交线", "交线路", "线路停", "路停运", "停运未", "运未通", "未通知", "通知，", "知，市", "地一河", "一河道", "河道污", "道污染", "污染严", "染严重", "严重，", "重，环", "部门采", "门采样", "采样检", "样检测", "电影定", "影定档", "定档春", "档春节", "春节，", "节，预", "，预告", "预告片", "告片曝", "片曝光", "公司被", "司被曝", "被曝拖", "曝拖欠", "拖欠员", "欠员工", "员工工", "工工资", "工资三", "资三个", "三个月", "地一培", "一培训", "机构虚", "构虚假", "部门立", "门立案", "客被强", "被强制", "强制消", "制消费", "费，文", "，文旅", "文旅部", "旅部门", "高校运", "校运动", "动会开", "会开幕", "开幕，", "幕，方", "，方阵", "方阵表", "阵表演", "表演精", "演精彩", "品牌秋", "牌秋冬", "秋冬新", "冬新品", "新品上", "品上市", "上市，", "市，款", "，款式", "款式被", "式被抢", "被抢购", "约车司", "车司机", "司机绕", "机绕路", "绕路被", "路被投", "诉，平", "核实处", "实处理", "平台账", "台账号", "账号被", "号被封", "被封禁", "封禁，", "禁，用", "用户质", "户质疑", "质疑标", "疑标准", "标准不", "准不透", "不透明", "发布日", "布日常", "日常v", "常vl", "vlo", "log", "og，", "g，粉", "粉丝点", "丝点赞", "地一商", "一商场", "商场扶", "场扶梯", "扶梯故", "梯故障", "障致人", "致人摔", "人摔倒", "摔倒，", "倒，商", "，商场", "商场回", "场回应", "地一游", "一游泳", "游泳馆", "泳馆水", "馆水质", "水质不", "质不合", "合格，", "格，卫", "健委通", "委通报", "某主播", "主播直", "播直播", "直播售", "播售假", "售假被", "假被曝", "平台已", "台已封", "已封禁", "封禁账", "禁账号", "地一物", "一物业", "物业公", "业公司", "公司乱", "司乱收", "费，业", "业主委", "主委员", "委员会", "员会介", "会介入", "举办汉", "办汉服", "汉服巡", "服巡游", "巡游，", "游，队", "，队伍", "队伍壮", "伍壮观", "举办樱", "办樱花", "樱花节", "花节，", "某学", "校强", "制学", "生购", "买指", "指定", "定教", "教辅", "辅，", "长质", "某餐", "餐厅", "厅使", "期食", "食材", "材，", "令停", "停业", "地学", "校食", "堂饭", "饭菜", "菜价", "格上", "上调", "调，", "生质", "牌手", "机电", "电池", "池鼓", "鼓包", "包，", "求召", "召回", "映，", "创到", "到场", "新广", "广告", "告，", "，创", "创意", "意获", "地停", "停车", "车费", "费乱", "收，", "诉后", "后仍", "仍未", "未解", "解决", "地通", "：事", "故调", "查已", "已结", "束，", "，相", "相关", "关责", "责任", "任人", "被处", "某咖", "啡馆", "定饮", "饮品", "，排", "队两", "两小", "子持", "持刀", "刀伤", "伤人", "已控", "控制", "制嫌", "嫌疑", "疑人", "红带", "带货", "货被", "指虚", "辑预", "预售", "，销", "销量", "量登", "登顶", "花灯", "灯展", "民赏", "赏灯", "校附", "附近", "近工", "工厂", "厂排", "排放", "放刺", "刺鼻", "鼻气", "气味", "长担", "忧孩", "孩子", "子健", "健康", "花展", "，吸", "吸引", "引大", "大量", "量游", "某博", "博物", "物馆", "出文", "文创", "创雪", "雪糕", "糕，", "型可", "可爱", "院被", "曝重", "重复", "复收", "求公", "公开", "开收", "费明", "明细", "区消", "消防", "防通", "通道", "道被", "被占", "占用", "用，", "民多", "多次", "次反", "反映", "限量", "量款", "，开", "售即", "即罄", "光秀", "民驻", "驻足", "足观", "某网", "红晒", "出旅", "旅行", "行照", "友点", "楼下", "下烧", "烤摊", "摊凌", "凌晨", "晨还", "还在", "在营", "营业", "，油", "烟飘", "飘进", "进卧", "卧室", "新配", "配色", "色，", "，颜", "颜值", "值获", "院挂", "挂号", "号系", "系统", "统崩", "溃，", "者排", "队数", "数小", "办民", "民俗", "俗表", "客围", "围观", "新写", "写真", "真，", "，风", "风格", "格清", "清新", "生食", "堂吃", "校方", "应称", "称已", "封存", "存样", "样本", "本送", "送检", "办音", "音乐", "乐节", "，阵", "阵容", "容公", "商拖", "欠工", "工程", "程款", "，工", "工人", "人讨", "讨薪", "某小", "区高", "高空", "空坠", "坠物", "物砸", "砸伤", "伤路", "路人", "方正", "在调", "办文", "民参", "参与", "租房", "房平", "台被", "指克", "克扣", "扣押", "，租", "租客", "客投", "诉无", "无门", "新系", "系列", "列，", "，代", "代言", "言人", "人出", "席活", "某企", "业违", "违法", "法排", "排污", "污被", "令整", "整改", "辑，", "主打", "打歌", "星官", "宣结", "结婚", "婚，", "，晒", "区推", "出夜", "夜游", "游项", "项目", "目，", "客体", "验良", "良好", "业拒", "不支", "支付", "付劳", "劳动", "动报", "报酬", "酬，", "人社", "社部", "办毕", "生合", "合影", "，评", "评论", "论区", "区刷", "刷屏", "一化", "化工", "工企", "业异", "味扰", "民要", "求搬", "搬迁", "地公", "交司", "载老", "，公", "司回", "将调", "出节", "节日", "日限", "定，", "装喜", "喜庆", "牌奶", "奶粉", "粉被", "指检", "业回", "应正", "某楼", "楼盘", "盘延", "延期", "期交", "交房", "房半", "半年", "年，", "体维", "台大", "大数", "数据", "据杀", "杀熟", "熟引", "引质", "疑，", "求解", "解释", "办农", "农产", "产品", "品展", "展销", "销会", "民选", "选购", "一医", "院发", "生医", "医患", "患纠", "纠纷", "纷，", "，双", "双方", "方各", "各执", "执一", "一词", "区电", "电梯", "梯年", "年检", "检过", "期，", "民担", "食节", "客品", "品尝", "尝特", "特色", "色小", "小吃", "递网", "网点", "点暴", "拣，", "，总", "总部", "部回", "办社", "社团", "团招", "招新", "新，", "场热", "热闹", "一网", "红店", "店被", "指卫", "卫生", "生不", "不达", "达标", "标，", "门检", "检查", "艺节", "目收", "收官", "官，", "宾发", "发文", "文告", "告别", "地小", "小学", "学乱", "费被", "长被", "某培", "构突", "突然", "然关", "关门", "门，", "长要", "退还", "还学", "学费", "艺嘉", "宾官", "宣加", "加盟", "盟，", "，节", "目组", "组发", "办烟", "烟花", "花秀", "民观", "区违", "违建", "建被", "城管", "管称", "将拆", "拆除", "某市", "市通", "：已", "已成", "成立", "立联", "联合", "合调", "查组", "组，", "，对", "对涉", "事企", "业立", "案调", "办科", "科技", "技节", "生展", "示作", "作品", "人购", "买保", "保健", "健品", "品被", "骗数", "数万", "万元", "元，", "家属", "属报", "警求", "求助", "同一", "一款", "款药", "药，", "两家", "家药", "店价", "格差", "差了", "了一", "一倍", "司暴", "拣被", "地宣", "宣布", "布：", "：专", "专项", "项整", "整治", "治行", "行动", "动圆", "圆满", "满结", "出健", "健身", "身照", "，身", "身材", "材管", "管理", "理获", "观获", "一中", "中学", "堂被", "指使", "期米", "米，", "花海", "海节", "客拍", "牌汽", "汽车", "车被", "指刹", "刹车", "车失", "失灵", "灵，", "，车", "车主", "体投", "食大", "，厨", "厨师", "师同", "同台", "台竞", "竞技", "影点", "点映", "映开", "开启", "启，", "众好", "台商", "家刷", "刷单", "单被", "将处", "处罚", "办龙", "龙舟", "舟赛", "，锣", "锣鼓", "鼓喧", "喧天", "某乐", "乐队", "队巡", "演加", "，票", "票务", "务平", "台崩", "某大", "堂推", "新菜", "菜品", "生点", "会加", "丝抢", "抢票", "递员", "员擅", "自将", "将包", "包裹", "裹放", "放驿", "驿站", "站，", "院医", "医生", "生收", "收受", "受红", "红包", "包被", "筝大", "，场", "场面", "面壮", "办体", "体育", "育嘉", "嘉年", "年华", "华，", "民体", "这条", "条街", "街的", "的井", "井盖", "盖不", "不见", "见了", "了，", "，已", "已经", "经三", "三天", "天没", "人管", "地物", "业擅", "自停", "停水", "水停", "停电", "电，", "主报", "办集", "体婚", "婚礼", "，新", "新人", "人浪", "浪漫", "漫宣", "宣誓", "某城", "市马", "松鸣", "鸣枪", "枪开", "开跑", "跑，", "两万", "万人", "人参", "参赛", "牌饮", "饮料", "料被", "指喝", "喝出", "业称", "核查", "新款", "款手", "机，", "，搭", "搭载", "载最", "最新", "新芯", "芯片", "子网", "网购", "购遇", "遇假", "假货", "货，", "司虚", "假招", "招聘", "聘被", "指骗", "骗简", "简历", "历，", "，求", "职者", "者质", "电视", "视剧", "剧收", "收视", "视破", "破纪", "纪录", "录，", "，剧", "剧方", "方发", "一饭", "饭店", "店油", "烟扰", "办非", "非遗", "遗市", "市集", "集，", "，手", "手艺", "艺人", "人现", "场展", "某动", "动物", "物园", "园大", "大熊", "熊猫", "猫过", "过生", "日，", "，吃", "吃上", "上竹", "竹笋", "笋蛋", "蛋糕", "影主", "创路", "路演", "众热", "热情", "星生", "日会", "丝应", "应援", "装修", "修公", "司跑", "跑路", "路，", "，多", "多名", "名业", "主损", "损失", "失惨", "惨重", "某球", "球队", "队夺", "夺得", "得联", "联赛", "赛冠", "冠军", "军，", "，球", "球迷", "迷庆", "庆祝", "筝节", "，天", "天空", "空五", "五彩", "彩斑", "斑斓", "一驾", "驾校", "校教", "教练", "练索", "索要", "要好", "好处", "处费", "学员", "员举", "办啤", "啤酒", "酒烧", "烤节", "气火", "火爆", "牌家", "家电", "电售", "售后", "后乱", "一银", "银行", "行员", "工违", "规操", "操作", "作，", "，监", "管介", "今日", "日天", "天气", "气：", "：晴", "晴转", "转多", "多云", "云，", "，最", "最高", "高气", "气温", "温二", "二十", "十六", "六度", "行毕", "长寄", "寄语", "语毕", "业生", "牌年", "度盛", "盛典", "典举", "宾云", "云集", "一养", "养老", "老院", "院虐", "虐待", "待老", "车乘", "乘客", "客遗", "遗失", "失物", "物品", "，司", "不归", "归还", "还引", "引争", "争议", "，直", "播间", "间人", "映礼", "礼举", "创亮", "亮相", "地出", "出租", "租车", "车拒", "载被", "，运", "运管", "门回", "观精", "精致", "门口", "口的", "的路", "路灯", "灯坏", "坏了", "了两", "两个", "月，", "，一", "一直", "直没", "人修", "子求", "被要", "求缴", "缴纳", "纳培", "训费", "，涉", "事公", "司已", "已被", "手巡", "巡回", "回演", "开票", "票，", "票十", "十分", "分钟", "钟售", "售罄", "生兼", "兼职", "骗押", "已立", "友祝", "祝福", "一平", "手集", "体抗", "抗议", "议，", "台回", "将协", "业发", "生安", "安全", "全事", "故，", "，应", "应急", "急部", "门调", "办咖", "啡节", "，香", "香气", "气四", "四溢", "会现", "，全", "全场", "场大", "大合", "合唱", "影票", "票房", "房破", "破五", "五亿", "亿，", "，片", "片方", "方庆", "庆功", "办秋", "秋季", "季运", "生踊", "踊跃", "跃参", "参加", "星工", "工作", "作室", "室发", "布声", "声明", "明，", "，否", "否认", "认恋", "恋情", "办马", "松，", "，选", "选手", "手冲", "冲线", "一景", "客摔", "摔伤", "，景", "区称", "在协", "牌联", "名款", "款开", "门店", "店排", "排长", "长队", "地自", "自来", "来水", "水发", "发黄", "黄有", "有异", "民不", "不敢", "敢饮", "饮用", "出联", "名咖", "啡，", "装精", "精美", "地银", "银杏", "杏叶", "叶变", "变黄", "黄，", "卡拍", "新店", "店开", "开业", "，剪", "剪彩", "彩仪", "仪式", "式举", "司发", "布年", "度财", "财报", "，营", "营收", "收同", "同比", "比增", "增长", "长百", "百分", "分之", "之十", "卖骑", "手送", "送餐", "餐途", "途中", "中受", "受伤", "将跟", "跟进", "进处", "票涨", "涨价", "价引", "引游", "客不", "不满", "满，", "，官", "官方", "将评", "评估", "一村", "村支", "支书", "书被", "报贪", "贪污", "污，", "，纪", "纪委", "地教", "教师", "师有", "有偿", "偿补", "补课", "课被", "一美", "美容", "容院", "院诱", "诱导", "导消", "退款", "商精", "精装", "装房", "房质", "质量", "量问", "问题", "题多", "多，", "主维", "区缆", "缆车", "车故", "致游", "被困", "困，", "，救", "救援", "援正", "在进", "进行", "司丢", "丢失", "失快", "快件", "件，", "，客", "客服", "服推", "推诿", "某演", "演员", "员红", "红毯", "毯造", "型惊", "惊艳", "艳，", "友直", "直呼", "呼好", "好看", "布巡", "演海", "市名", "名单", "单公", "光节", "，夜", "夜景", "景迷", "迷人", "幼儿", "儿园", "园老", "老师", "师被", "指体", "体罚", "罚学", "生，", "局介", "花文", "客赏", "赏花", "星出", "席品", "牌活", "动，", "型优", "优雅", "一市", "场检", "出不", "格蔬", "蔬菜", "菜，", "门处", "处置", "手超", "超时", "时被", "被罚", "罚，", "，骑", "手称", "称规", "规则", "则不", "合理", "歌M", "MV", "V上", "，画", "画面", "面唯", "唯美", "卖吃", "出蟑", "蟑螂", "螂，", "求商", "家赔", "赔偿", "地医", "医保", "保定", "定点", "点药", "店违", "规刷", "刷卡", "卡被", "被通", "品发", "布会", "场体", "验区", "区人", "一公", "交线", "线路", "路停", "停运", "运未", "未通", "通知", "知，", "一河", "河道", "道污", "污染", "染严", "严重", "重，", "门采", "采样", "样检", "检测", "影定", "定档", "档春", "春节", "，预", "预告", "告片", "片曝", "司被", "曝拖", "欠员", "工工", "工资", "资三", "三个", "一培", "构虚", "门立", "被强", "制消", "，文", "文旅", "旅部", "校运", "开幕", "幕，", "，方", "方阵", "阵表", "演精", "精彩", "牌秋", "秋冬", "冬新", "品上", "上市", "市，", "，款", "款式", "式被", "被抢", "抢购", "车司", "机绕", "绕路", "路被", "实处", "台账", "号被", "被封", "禁，", "户质", "疑标", "标准", "准不", "不透", "透明", "布日", "日常", "常v", "vl", "lo", "og", "g，", "丝点", "一商", "商场", "场扶", "扶梯", "梯故", "致人", "人摔", "摔倒", "倒，", "，商", "场回", "一游", "游泳", "泳馆", "馆水", "水质", "质不", "格，", "委通", "某主", "主播", "播直", "播售", "售假", "假被", "台已", "禁账", "一物", "业公", "司乱", "主委", "委员", "员会", "会介", "办汉", "汉服", "服巡", "巡游", "游，", "，队", "队伍", "伍壮", "办樱", "樱花", "花节", "辅", "厅", "池", "召", "到", "广", "意", "仍", "决", "任", "持", "刀", "控", "嫌", "带", "登", "顶", "附", "近", "厂", "刺", "鼻", "孩", "康", "吸", "博", "雪", "可", "爱", "复", "细", "防", "占", "次", "反", "即", "驻", "足", "下", "摊", "凌", "晨", "飘"], "idf": [1.03, 1.1463, 1.9252, 1.9252, 2.441, 2.5746, 2.6642, 2.7287, 2.7287, 2.7626, 2.7626, 2.7626, 2.8718, 2.8718, 2.8718, 2.9944, 3.0389, 3.0389, 3.0854, 3.0854, 3.1342, 3.1342, 3.1855, 3.1855, 3.2395, 3.2395, 3.2967, 3.2967, 3.3573, 3.3573, 3.3573, 3.4218, 3.4218, 3.4218, 3.4218, 3.4908, 3.4908, 3.4908, 3.4908, 3.5649, 3.5649, 3.5649, 3.5649, 3.5649, 3.5649, 3.645, 3.645, 3.645, 3.645, 3.645, 3.645, 3.645, 3.645, 3.645, 3.732, 3.732, 3.732, 3.732, 3.732, 3.732, 3.732, 3.732, 3.732, 3.732, 3.732, 3.8273, 3.8273, 3.8273, 3.8273, 3.8273, 3.8273, 3.8273, 3.8273, 3.8273, 3.8273, 3.8273, 3.8273, 3.8273, 3.8273, 3.8273, 3.8273, 3.8273, 3.8273, 3.8273, 3.9327, 3.9327, 3.9327, 3.9327, 3.9327, 3.9327, 3.9327, 3.9327, 3.9327, 3.9327, 3.9327, 3.9327, 3.9327, 3.9327, 3.9327, 3.9327, 3.9327, 3.9327, 3.9327, 4.0505, 4.0505, 4.0505, 4.0505, 4.0505, 4.0505, 4.0505, 4.0505, 4.0505, 4.0505, 4.0505, 4.0505, 4.0505, 4.0505, 4.0505, 4.0505, 4.0505, 4.0505, 4.184, 4.184, 4.184, 4.184, 4.184, 4.184, 4.184, 4.184, 4.184, 4.184, 4.184, 4.184, 4.184, 4.184, 4.184, 4.184, 4.184, 4.184, 4.184, 4.184, 4.184, 4.184, 4.184, 4.184, 4.184, 4.184, 4.184, 4.184, 4.184, 4.184, 4.184, 4.184, 4.184, 4.184, 4.184, 4.184, 4.184, 4.184, 4.184, 4.184, 4.184, 4.3381, 4.3381, 4.3381, 4.3381, 4.3381, 4.3381, 4.3381, 4.3381, 4.3381, 4.3381, 4.3381, 4.3381, 4.3381, 4.3381, 4.3381, 4.3381, 4.3381, 4.3381, 4.3381, 4.3381, 4.3381, 4.3381, 4.3381, 4.3381, 4.3381, 4.3381, 4.3381, 4.3381, 4.3381, 4.3381, 4.3381, 4.3381, 4.3381, 4.3381, 4.3381, 4.3381, 4.3381, 4.3381, 4.3381, 4.3381, 4.3381, 4.3381, 4.3381, 4.3381, 4.3381, 4.3381, 4.3381, 4.3381, 4.3381, 4.3381, 4.5205, 4.5205, 4.5205, 4.5205, 4.5205, 4.5205, 4.5205, 4.5205, 4.5205, 4.5205, 4.5205, 4.5205, 4.5205, 4.5205, 4.5205, 4.5205, 4.5205, 4.5205, 4.5205, 4.5205, 4.5205, 4.5205, 4.5205, 4.5205, 4.5205, 4.5205, 4.5205, 4.5205, 4.5205, 4.5205, 4.5205, 4.5205, 4.5205, 4.5205, 4.5205, 4.5205, 4.5205, 4.5205, 4.5205, 4.5205, 4.5205, 4.5205, 4.5205, 4.5205, 4.5205, 4.5205, 4.5205, 4.5205, 4.5205, 4.5205, 4.5205, 4.5205, 4.5205, 4.5205, 4.5205, 4.5205, 4.5205, 4.5205, 4.5205, 4.5205, 4.5205, 4.5205, 4.5205, 4.5205, 4.5205, 4.5205, 4.5205, 4.5205, 4.5205, 4.5205, 4.5205, 4.5205, 4.5205, 4.5205, 4.5205, 4.5205, 4.5205, 4.5205, 4.5205, 4.5205, 4.5205, 4.5205, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 4.7436, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.0313, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368, 5.4368], "coef": [-0.2846, -0.6636, 0.2311, 0.2311, -1.3453, 1.3946, 1.5067, 1.3392, 1.3392, -1.4615, -0.9608, -1.4615, -1.3567, -1.3567, -1.3567, -0.6234, -0.6129, -0.6129, -0.5629, -0.5629, -0.5347, 0.0801, -0.1715, -1.1873, 0.6553, 0.6428, 0.0572, 0.3074, -0.3944, -0.0779, -0.9532, 0.3941, -0.1829, 0.0896, -0.339, -0.0247, -0.9013, 0.6567, 0.4586, -0.2742, -0.8033, 0.6748, 0.9001, 0.4388, 0.5282, 0.6258, -0.7257, 0.6092, -0.0181, -0.276, 0.1672, -0.636, 0.6092, 0.6137, -0.7208, 0.6111, 0.4658, 0.5253, 0.6796, 0.5201, -0.3402, -0.5378, -0.4437, 0.4879, 0.6415, 0.048, 0.6083, 0.4615, 0.5591, 0.4598, 0.5858, 0.2061, 0.6083, 0.6083, 0.3533, 0.159, 0.0341, 0.3117, -0.6663, -0.683, 0.5678, -0.4932, 0.5542, -0.5032, -0.3099, -0.5906, -0.6113, 0.5264, -0.3099, 0.5133, -0.5906, -0.5906, -0.6113, -0.6113, 0.5275, 0.554, 0.3795, 0.5133, 0.5133, -0.8141, -0.3157, -0.6113, -0.0886, -0.5269, -0.6297, 0.4628, -0.5269, 0.4676, 0.0343, 0.5015, 0.5024, 0.0396, 0.3431, -0.6166, 0.345, 0.4869, -0.1056, 0.052, 0.5505, -0.4138, 0.4676, 0.3702, -0.5545, -0.4505, -0.467, -0.467, 0.3897, 0.3763, 0.3702, -0.1591, -0.5545, -0.4505, -0.3189, 0.4498, -0.467, 0.3897, -0.4722, 0.4391, 0.3763, -0.3273, 0.605, 0.2842, 0.2405, -0.3696, -0.2109, -0.1805, -0.5248, 0.4543, -0.3917, 0.436, 0.4982, -0.5043, -0.1892, 0.4515, -0.3314, 0.4075, 0.2817, 0.2011, 0.1118, -0.006, 0.1205, 0.2803, 0.3112, 0.3112, 0.3112, 0.3112, -0.2482, 0.3891, -0.4134, 0.3838, 0.3762, 0.3112, 0.3894, 0.3891, 0.3891, 0.3872, 0.2953, -0.4134, -0.4134, 0.4017, 0.3937, 0.0608, 0.3444, 0.222, -0.3808, 0.4376, 0.0537, -0.0996, 0.4507, 0.2303, 0.0787, -0.4518, -0.4322, 0.0235, 0.0478, 0.3946, 0.0044, 0.3352, -0.4001, 0.2114, -0.2552, 0.5394, 0.3891, -0.2565, 0.3788, 0.3872, -0.2536, -0.4233, -0.0935, -0.2568, -0.4462, -0.3532, -0.3223, -0.3223, -0.3399, -0.3406, 0.3262, 0.2986, -0.3067, 0.3235, 0.3322, 0.2784, 0.2784, 0.3109, 0.3109, -0.3312, 0.3103, 0.1343, -0.3223, 0.326, 0.1404, 0.3131, 0.3743, -0.363, -0.3399, -0.3406, 0.3262, 0.1615, 0.2986, 0.3341, -0.3155, 0.3235, 0.2784, 0.3109, 0.3109, -0.3312, 0.1205, 0.3092, 0.4154, 0.1343, -0.2166, -0.3322, 0.326, -0.2152, 0.1057, 0.1351, -0.0144, 0.2835, 0.3062, -0.1847, -0.2705, 0.1597, 0.1665, -0.363, -0.0147, 0.1465, 0.3302, 0.3239, -0.183, 0.2992, -0.347, 0.4059, 0.0003, -0.1797, 0.2972, 0.4184, 0.3341, 0.0024, -0.3155, -0.3565, 0.2952, -0.3608, -0.35, -0.2215, -0.0035, 0.1309, 0.3465, -0.1757, -0.356, 0.3076, -0.1756, -0.0175, -0.0129, -0.1808, 0.2426, 0.2681, 0.2651, 0.2562, 0.2191, 0.2191, -0.2838, 0.2327, 0.225, -0.2943, 0.2478, 0.2478, 0.0793, -0.2686, 0.2324, 0.2532, 0.2511, -0.2525, 0.2311, 0.2311, -0.2622, -0.271, 0.0727, 0.2578, 0.2426, 0.2273, 0.2681, 0.2681, -0.2904, -0.313, 0.2651, 0.0388, -0.2781, 0.2192, 0.2379, 0.2562, 0.2562, 0.0241, 0.2112, 0.2191, -0.2838, -0.2844, 0.225, -0.2898, -0.2943, -0.2943, -0.2911, -0.2708, 0.2478, 0.2478, 0.2478, 0.0796, -0.2696, 0.0793, -0.2582, -0.2713, 0.2288, 0.2543, 0.2324, 0.2248, -0.2804, 0.214, -0.2847, 0.2334, 0.2311, 0.2311, 0.2311, -0.2796, -0.2909, -0.2622, -0.2622, -0.271, -0.271, 0.0727, -0.2455, 0.3108, 0.2373, 0.2446, 0.0462, 0.0654, 0.2756, 0.2681, -0.2912, -0.2978, -0.2781, -0.2781, -0.1034, -0.2784, 0.0846, 0.0818, 0.2192, 0.2112, -0.2753, 0.2447, -0.2844, -0.2844, 0.2479, 0.2488, -0.2816, -0.2943, 0.2557, 0.0805, 0.2555, 0.254, 0.258, -0.2638, 0.2378, -0.0944, -0.2799, 0.2486, -0.2744, -0.3627, -0.2854, -0.2582, -0.2743, 0.0712, 0.2609, 0.0716, -0.305, 0.2248, 0.2286, -0.2728, -0.2804, 0.214, 0.214, -0.1003, 0.3057, 0.2334, -0.0943, 0.2564, -0.0964, 0.2739, 0.2311, 0.0726, 0.2287, -0.3515, -0.271, 0.2618, 0.2686, -0.2951, 0.2393, -0.2791, 0.2646, -0.2732, -0.2821, 0.081, 0.3108, -0.0973, 0.151, 0.151, 0.162, 0.162, 0.2, 0.2, -0.2227, -0.2227, -0.2227, 0.1882, -0.0362, -0.1996, -0.2004, 0.1626, 0.1626, 0.1725, 0.182, 0.1392, 0.1392, 0.1392, 0.1392, 0.1477, 0.1477, -0.1857, -0.187, -0.1722, -0.1722, -0.1966, 0.1741, -0.1929, -0.1929, -0.1936, -0.2071, -0.1773, 0.1847, -0.1888, -0.1888, 0.1757, 0.1876, 0.1876, 0.1876, -0.1796, -0.1796, 0.1838, 0.1795, 0.1699, 0.1699, 0.1699, -0.1764, -0.1764, -0.1884, -0.1937, -0.1937, -0.1937, 0.161, 0.161, -0.1934, -0.1934, -0.1934, -0.2007, -0.2007, 0.1724, 0.1724, 0.1717, -0.1903, 0.18, 0.18, 0.18, 0.2003, 0.1796, 0.1796, -0.1786, -0.1786, 0.1823, 0.1823, 0.1955, 0.1955, -0.1669, -0.1999, -0.2019, 0.0016, 0.1656, 0.1572, 0.1572, 0.1593, -0.2109, -0.0016, 0.2007, 0.2007, -0.1974, -0.1974, -0.1778, -0.1778, -0.1778, -0.0349, 0.165, 0.165, -0.1868, -0.2192, 0.161, 0.161, -0.2138, -0.19, -0.19, 0.1813, 0.1813, 0.1745, 0.1745, 0.1784, -0.1821, -0.1821, -0.2068, 0.1777, 0.1509, 0.1509, -0.1727, 0.1725, 0.1629, -0.1616, 0.1554, 0.1554, 0.1602, 0.1602, -0.1926, 0.173, 0.173, -0.2058, -0.2058, -0.1766, 0.1615, 0.1647, 0.1793, 0.1819, 0.1653, 0.1766, 0.1769, 0.151, 0.151, 0.162, 0.162, 0.1994, 0.0263, 0.2, -0.2227, -0.2227, -0.1925, -0.0362, -0.0289, -0.2192, -0.011, -0.1996, -0.2004, -0.1946, 0.0003, 0.0003, 0.1626, 0.182, 0.1392, 0.1392, 0.1392, 0.1477, -0.1857, -0.1857, -0.2119, -0.187, -0.1919, 0.1801, 0.1731, -0.1722, -0.1722, -0.1966, 0.1741, 0.1741, -0.001, -0.2122, -0.1929, -0.1929, -0.1936, -0.1936, -0.0049, -0.0111, 0.1868, -0.1773, 0.1847, -0.0185, -0.1958, -0.2047, -0.1888, 0.1737, 0.1757, 0.1678, -0.1911, 0.1876, 0.1876, 0.1876, 0.1968, -0.1796, -0.1796, 0.1838, 0.1838, -0.1853, -0.1853, 0.1795, 0.1795, 0.1699, 0.1699, 0.1699, -0.1764, -0.1884, -0.1921, -0.1937, -0.1937, -0.1937, 0.161, 0.1689, -0.0217, -0.2876, -0.1934, -0.1934, -0.2007, -0.2007, 0.1765, 0.1724, 0.1724, 0.1737, 0.1717, 0.1641, -0.1903, -0.1903, 0.163, 0.18, 0.18, 0.2003, 0.191, -0.1845, 0.1739, 0.1796, -0.1786, -0.1786, 0.1823, 0.1955, 0.1955, 0.1955, -0.1669, -0.1999, -0.1999, -0.1999, -0.2019, 0.0016, 0.1656, 0.1656, 0.1572, 0.1572, 0.1593, -0.2109, -0.0016, 0.1466, -0.1798, 0.1872, 0.186, -0.0069, 0.2004, 0.2007, -0.1974, -0.1778, -0.1778, -0.0349, 0.165, -0.2024, -0.1868, -0.2192, -0.2192, 0.1669, 0.161, -0.2096, -0.2138, -0.0085, -0.19, 0.1806, 0.1813, 0.1745, 0.1745, 0.1745, 0.1784, -0.1821, -0.1821, -0.1899, 0.1926, 0.1721, -0.1959, -0.2068, -0.2068, 0.1777, 0.1509, 0.1547, -0.208, -0.1727, 0.1888, 0.1942, -0.2023, 0.1629, 0.1629, -0.0051, -0.1616, 0.1554, 0.1554, 0.1835, 0.1877, 0.1691, -0.1884, -0.1997, 0.0048, 0.1602, 0.1591, -0.1926, -0.1926, 0.173, 0.1683, -0.207, -0.2058, -0.2058, -0.1766, 0.1739, 0.1793, 0.1793, 0.1819, 0.1653, 0.1693, 0.1693, 0.1766, 0.1769, 0.1613, 0.151, -0.0221, 0.162, 0.1946, 0.0046, -0.2227, 0.193, 0.1882, 0.1799, -0.2192, -0.2113, -0.0274, 0.1474, 0.1392, -0.1857, -0.2127, -0.1926, -0.1791, 0.1656, 0.1731, 0.1731, -0.1722, -0.2067, 0.1778, -0.1887, -0.1936, -0.0222, 0.1969, -0.0049, -0.0049, -0.0109, 0.1868, -0.0075, -0.176, 0.0116, -0.0185, -0.0185, -0.1958, 0.169, 0.1659, -0.2186, -0.2004, -0.0262, 0.1968, 0.1968, -0.0011, 0.2535, 0.1838, 0.1838, -0.1853, -0.1853, 0.1699, -0.0226, -0.1937, -0.2035, -0.2092, 0.1708, -0.0183, -0.2876, 0.1724, 0.191, 0.191, -0.1942, 0.1752, 0.1955, 0.1955, 0.1955, -0.0106, -0.2046, 0.1523, -0.1999, 0.1656, 0.1572, 0.1593, -0.0188, 0.1466, -0.1858, -0.1798, -0.0167, 0.2983, -0.0135, 0.1558, -0.2024, -0.2192, -0.0151, -0.1975, 0.1806, 0.1676, -0.1821, -0.189, -0.1899, 0.1926, 0.1991, 0.1926, -0.2068, -0.2068, -0.2068, -0.002, -0.1851, -0.2279, -0.0216, 0.0024, -0.0268, -0.2106, -0.0069, 0.1934, -0.2168, -0.2133, -0.2033, -0.0232, -0.1945, 0.1657, 0.0799, 0.1877, 0.1877, 0.1591, -0.0107, -0.1944, 0.1704, -0.0178, 0.1893, -0.2071, 0.1739, 0.1831, 0.1793, -0.0047, 0.1693, 0.1693, 0.096, 0.096, 0.096, 0.096, 0.096, 0.096, 0.096, 0.096, 0.096, 0.096, 0.096, 0.096, 0.096, 0.096, 0.096, 0.0845, 0.0845, 0.0845, 0.0845, 0.0845, 0.0845, 0.0845, 0.0845, 0.0845, 0.1098, 0.1098, 0.1098, 0.1098, 0.1098, 0.1098, 0.1098, 0.1098, 0.1098, 0.1098, 0.1098, 0.1098, 0.1098, 0.1098, 0.1236, 0.1236, 0.1236, 0.1236, 0.1236, 0.1236, 0.1236, 0.1236, 0.1236, 0.1236, -0.1343, -0.1343, -0.1343, -0.1343, -0.0996, -0.0996, -0.0996, -0.0996, -0.0996, -0.0996, -0.0996, 0.1019, 0.1019, 0.1019, 0.1019, 0.1019, 0.1019, 0.1019, 0.1019, 0.1019, 0.1019, 0.1019, 0.1019, -0.122, -0.122, -0.122, -0.122, -0.122, -0.122, -0.122, -0.122, -0.122, -0.122, -0.122, -0.122, -0.122, -0.122, -0.122, -0.122, -0.122, -0.122, -0.1078, -0.1078, -0.1078, -0.1078, -0.1078, -0.1078, -0.1078, -0.1078, -0.1078, -0.1078, -0.1078, -0.1078, 0.0895, 0.0895, 0.0895, 0.0895, 0.0895, 0.0895, 0.0895, 0.0895, 0.0895, 0.0895, 0.073, 0.073, 0.073, 0.073, 0.073, 0.073, -0.1085, -0.1085, -0.1085, -0.1085, -0.1085, -0.1085, -0.1085, -0.1085, -0.1074, -0.1074, -0.1074, -0.1074, -0.1074, -0.1074, 0.0897, 0.0897, 0.0897, 0.0897, 0.0897, 0.0897, 0.0897, 0.0897, 0.0897, 0.0897, 0.0897, 0.0897, 0.0897, 0.0897, 0.0897, 0.0897, 0.0897, 0.0897, -0.1, -0.1, -0.1, -0.1, -0.1, -0.1, -0.1, -0.1, -0.1078, -0.1078, -0.1078, -0.1078, -0.1078, -0.1078, -0.1078, -0.1078, -0.1078, -0.1078, -0.1078, 0.08, 0.08, 0.08, 0.08, 0.08, 0.08, 0.08, 0.08, 0.08, 0.08, 0.08, 0.08, 0.08, 0.08, 0.099, 0.099, 0.099, 0.099, 0.099, 0.099, 0.099, 0.099, 0.099, 0.099, 0.099, 0.099, 0.099, -0.1088, -0.1088, -0.1088, -0.1088, -0.1088, -0.1088, -0.1088, -0.0997, -0.0997, -0.0997, -0.0997, -0.0997, -0.0997, -0.1188, -0.1188, -0.1188, -0.1188, -0.1188, -0.1188, -0.1188, -0.1188, -0.1188, 0.1014, 0.1014, 0.1014, 0.1014, 0.1014, 0.1014, 0.1014, 0.1014, 0.1014, 0.1014, 0.1014, 0.1014, 0.1014, 0.1014, 0.1014, 0.1014, -0.1003, -0.1003, -0.1003, -0.1003, -0.1003, -0.1003, -0.1003, 0.1081, 0.1081, 0.1081, 0.1081, 0.1081, 0.1081, 0.1081, 0.1081, 0.1081, 0.1081, 0.1081, 0.1081, 0.1081, -0.1031, -0.1031, -0.1031, -0.1031, -0.1031, -0.1031, -0.1031, -0.1031, -0.1055, -0.1055, -0.1055, -0.1055, -0.1055, -0.1055, -0.1055, 0.0895, 0.0895, 0.0895, 0.0895, 0.0895, 0.0895, 0.0895, 0.0895, 0.0895, 0.0895, 0.0895, 0.0895, 0.0895, 0.0895, 0.0895, 0.0895, -0.1081, -0.1081, -0.1081, -0.1081, -0.1081, -0.1081, -0.1081, -0.1081, 0.1077, 0.1077, 0.1077, 0.1077, 0.1077, 0.1077, 0.1077, 0.1077, 0.1077, 0.1077, 0.0969, 0.0969, 0.0969, 0.0969, 0.0969, 0.0969, 0.0969, 0.0969, 0.0969, 0.0969, 0.0969, 0.0969, 0.0969, 0.0969, -0.108, -0.108, -0.108, -0.108, -0.108, 0.0914, 0.0914, 0.0914, 0.0914, 0.0914, 0.0914, 0.0914, 0.0914, 0.0914, 0.0914, 0.0914, 0.0914, 0.0914, 0.0914, -0.0956, -0.0956, -0.0956, -0.0956, -0.0956, -0.0956, -0.0956, -0.0956, -0.0956, -0.0956, 0.0905, 0.0905, 0.0905, 0.0905, 0.0905, 0.0905, 0.0905, 0.0905, 0.0905, 0.0905, -0.0922, -0.0922, -0.0922, -0.0922, -0.0922, -0.0922, -0.1044, -0.1044, -0.1044, -0.1044, -0.1044, -0.1044, -0.1044, -0.1112, -0.1112, -0.1112, -0.1112, -0.1112, -0.1112, -0.1112, -0.1112, -0.1112, -0.1112, -0.1112, -0.1112, 0.0832, 0.0832, 0.0832, 0.0832, 0.0832, 0.0832, 0.0832, 0.0832, 0.0832, 0.0832, 0.0832, 0.0832, 0.0832, -0.1072, -0.1072, -0.1072, -0.1072, -0.1072, -0.1114, -0.1114, -0.1114, -0.1114, -0.1114, -0.1114, 0.0858, 0.0858, 0.0858, 0.0858, 0.0858, 0.0858, 0.0858, 0.0858, 0.0858, 0.0858, 0.0858, 0.0858, 0.0862, 0.0862, 0.0862, 0.0862, 0.0862, 0.0862, 0.0862, 0.0862, 0.0862, 0.0862, 0.0862, 0.0862, 0.0862, 0.0862, -0.1025, -0.1025, -0.1025, -0.1025, -0.1025, -0.1025, -0.1025, -0.1025, 0.0946, 0.0946, 0.0946, 0.0946, 0.0946, 0.0946, 0.0946, 0.0946, 0.0946, 0.0946, 0.0946, 0.0946, 0.1114, 0.1114, 0.1114, 0.1114, 0.1114, 0.1114, 0.1114, 0.1114, 0.1114, 0.1114, 0.1114, 0.1114, 0.0925, 0.0925, 0.0925, 0.0925, 0.0925, 0.0925, 0.0925, 0.0925, 0.0925, 0.0925, 0.0925, 0.0925, -0.0996, -0.0996, -0.0996, -0.0996, -0.0996, -0.0996, -0.0996, -0.0996, -0.0996, -0.0996, 0.0971, 0.0971, 0.0971, 0.0971, 0.0971, 0.0971, 0.0971, 0.0971, 0.0971, 0.0971, 0.0971, 0.0971, 0.0971, 0.0971, 0.0971, 0.0974, 0.0974, 0.0974, 0.0974, 0.0974, 0.0974, 0.0974, 0.0974, 0.0974, 0.0974, -0.0899, -0.0899, -0.0899, -0.0899, -0.0899, -0.0899, -0.0899, -0.0899, 0.0957, 0.0957, 0.0957, 0.0957, 0.0957, 0.0957, 0.0957, 0.0957, 0.0957, -0.103, -0.103, -0.103, -0.103, -0.103, -0.103, -0.103, -0.103, 0.0734, 0.0734, 0.0734, 0.0734, 0.0734, 0.0734, 0.0734, 0.0734, 0.0734, 0.0734, 0.0734, 0.0734, 0.0734, 0.0734, -0.1128, -0.1128, -0.1128, -0.1128, -0.1128, -0.1128, -0.1128, -0.1128, -0.1128, -0.1128, 0.1035, 0.1035, 0.1035, 0.1035, 0.1035, 0.1035, 0.1035, 0.1035, 0.1035, 0.0924, 0.0924, 0.0924, 0.0924, 0.0924, 0.0924, 0.0924, 0.0924, 0.0924, 0.0924, 0.0924, 0.0924, -0.1032, -0.1032, -0.1032, -0.1032, -0.1032, -0.1032, -0.1032, -0.1032, -0.1032, -0.1032, -0.1032, -0.1032, -0.1095, -0.1095, -0.1095, -0.1095, -0.1095, -0.1095, 0.0967, 0.0967, 0.0967, 0.0967, 0.0967, 0.0967, 0.0967, 0.0967, 0.0967, 0.0829, 0.0829, 0.0829, 0.0829, 0.0829, 0.0829, 0.0829, 0.0829, 0.0829, 0.0829, 0.0829, 0.0829, 0.0829, 0.0829, 0.0829, 0.0829, 0.0829, 0.0829, 0.0829, 0.0829, -0.0977, -0.0977, -0.0977, -0.0977, -0.0977, -0.0977, -0.0977, -0.0977, -0.0977, 0.0951, 0.0951, 0.0951, 0.0951, 0.0951, 0.0951, 0.0951, 0.0951, 0.0951, 0.0951, 0.0951, 0.0951, 0.0951, 0.0951, 0.0951, 0.0951, 0.0951, 0.1057, 0.1057, 0.1057, 0.1057, 0.1057, 0.1057, 0.1057, 0.1057, 0.1057, 0.1057, 0.1057, 0.1057, 0.1057, 0.1155, 0.1155, 0.1155, 0.1155, -0.1149, -0.1149, -0.1149, -0.1149, -0.1149, -0.1149, -0.1149, -0.1149, -0.1149, -0.1149, -0.1149, -0.1149, -0.1149, -0.1084, -0.1084, -0.1084, -0.1084, -0.1084, -0.1084, -0.1084, -0.1084, -0.1084, -0.1084, -0.0913, -0.0913, 0.0786, 0.0786, 0.0786, 0.0786, 0.0786, 0.0786, 0.0786, 0.0786, 0.0786, 0.0786, -0.0946, -0.0946, -0.0946, -0.0946, -0.0946, 0.1051, 0.1051, 0.1051, 0.1051, 0.1051, 0.1051, 0.1051, 0.1051, 0.1051, 0.1051, 0.1051, 0.1051, 0.1051, 0.1051, -0.1031, -0.1031, -0.1031, -0.1031, -0.1031, -0.1031, -0.1031, -0.1031, -0.1188, -0.1188, -0.1188, -0.1188, -0.1188, -0.1188, -0.1188, -0.1188, 0.0821, 0.0821, 0.0821, 0.0821, 0.0821, 0.0821, 0.0821, 0.0821, -0.1187, -0.1187, -0.1187, -0.1187, -0.1187, -0.1187, -0.1187, -0.1187, -0.1281, -0.1281, -0.1281, -0.1281, -0.1281, -0.1281, -0.1281, -0.1281, -0.1281, -0.1281, -0.1281, -0.1163, -0.1163, -0.1163, -0.1163, -0.1163, -0.1163, -0.1163, -0.1163, -0.1163, -0.1163, -0.1029, -0.1029, -0.1029, -0.1029, -0.1029, 0.0893, 0.0893, 0.0893, 0.0893, 0.0893, 0.0893, 0.0893, 0.0893, 0.0893, 0.0893, 0.0893, 0.0914, 0.0914, 0.0914, 0.0914, 0.0914, 0.0914, 0.0914, 0.0914, 0.0914, 0.0914, -0.0987, -0.0987, -0.0987, -0.0987, -0.0987, -0.0987, -0.1074, -0.1074, -0.1074, -0.1074, -0.1074, -0.1074, -0.1074, -0.1074, -0.1074, 0.1102, 0.1102, 0.1102, 0.1102, 0.1102, 0.1102, 0.1102, 0.1102, 0.1102, 0.1102, 0.1102, 0.1102, 0.1102, 0.1102, 0.1102, 0.1058, 0.1058, 0.1058, 0.1058, 0.1058, 0.1058, 0.1058, 0.1058, 0.1058, 0.1058, 0.1058, 0.1058, -0.102, -0.102, -0.102, -0.102, -0.102, -0.102, -0.102, -0.102, -0.102, -0.102, -0.102, -0.1132, -0.1132, -0.1132, -0.1132, -0.1132, -0.1132, -0.1132, -0.1132, -0.1132, -0.1132, -0.1132, -0.1132, -0.1132, 0.0999, 0.0999, 0.0999, 0.0999, 0.0999, 0.0999, 0.0999, 0.0999, 0.0999, 0.0999, -0.0952, -0.0952, -0.0952, -0.0952, -0.0952, -0.0952, -0.0952, -0.0952, -0.0952, -0.0952, 0.0862, 0.0862, 0.0862, 0.0862, 0.0862, 0.0862, 0.0862, 0.0916, 0.0916, 0.0916, 0.0916, 0.0916, 0.0916, 0.0916, 0.0916, 0.0916, 0.0916, 0.0916, 0.0916, 0.0916, 0.0916, 0.0916, -0.1247, -0.1247, -0.1247, -0.1247, -0.1247, -0.1247, -0.1247, -0.1247, -0.1247, -0.1247, -0.1247, -0.1247, 0.1005, 0.1005, 0.1005, 0.1005, 0.1005, 0.1005, 0.1005, -0.0967, -0.0967, -0.0967, -0.0967, -0.0967, -0.0967, -0.0967, -0.0967, -0.0967, -0.0967, -0.0967, -0.0967, -0.1155, -0.1155, -0.1155, -0.1155, -0.1155, -0.1155, -0.1155, -0.1155, -0.1155, -0.1155, -0.1155, -0.1155, -0.1155, -0.1155, -0.1155, -0.1181, -0.1181, -0.1181, -0.1181, -0.1181, -0.1181, -0.1181, -0.1181, -0.1092, -0.1092, -0.1092, -0.1092, -0.1092, -0.1092, -0.1092, 0.111, 0.111, 0.111, 0.111, 0.111, 0.111, 0.111, 0.111, 0.111, 0.111, 0.111, 0.111, 0.111, -0.1255, -0.1255, -0.1255, -0.1255, -0.1255, -0.1255, -0.1255, -0.1255, -0.1255, -0.1255, -0.1255, -0.1255, -0.098, -0.098, -0.098, -0.098, -0.098, -0.098, -0.098, -0.098, 0.1044, 0.1044, 0.1044, 0.1044, 0.1044, 0.1044, 0.1044, 0.1044, 0.1044, 0.1044, 0.1044, 0.1044, 0.1044, 0.1044, -0.1067, -0.1067, -0.1067, -0.1067, -0.1067, -0.1067, -0.1067, -0.1067, -0.1067, -0.1067, 0.1066, 0.1066, 0.1066, 0.1066, 0.1066, 0.1066, 0.099, 0.099, 0.099, 0.099, 0.099, 0.099, 0.099, 0.099, 0.099, 0.099, 0.099, 0.099, 0.099, -0.1048, -0.1048, -0.1048, -0.1048, -0.1048, -0.1048, -0.1048, -0.1048, -0.1048, -0.1048, -0.1048, -0.1048, -0.1048, -0.1048, -0.1048, -0.1048, -0.1018, -0.1018, -0.1018, -0.1018, -0.1018, -0.1018, -0.1018, -0.1018, -0.1018, -0.1054, -0.1054, -0.1054, -0.1054, -0.1054, -0.1054, -0.1054, -0.1054, -0.1054, 0.1101, 0.1101, 0.1101, 0.1101, 0.1101, 0.1101, 0.1101, 0.1101, 0.1101, 0.0993, 0.0993, 0.0993, 0.0993, 0.0993, 0.0993, 0.0993, 0.0993, 0.0993, 0.0993, 0.0993, 0.0993, 0.0993, 0.0993, 0.0993, -0.0973, -0.0973, -0.0973, -0.0973, -0.0973, -0.0973, -0.1063, -0.1063, -0.1063, -0.1063, -0.1063, -0.1063, 0.0911, 0.0911, 0.0911, 0.0911, 0.0911, 0.0911, 0.0911, 0.0911, 0.0911, 0.0911, 0.0911, 0.0911, -0.1009, -0.1009, 0.098, 0.098, 0.098, 0.098, 0.098, 0.098, 0.098, 0.098, 0.098, 0.098, 0.098, 0.098, 0.098, 0.098, 0.098, 0.098, 0.0755, 0.0755, 0.0755, 0.0755, 0.0755, 0.0755, 0.0755, 0.0755, 0.0755, 0.0755, 0.0755, 0.0755, 0.0755, 0.0755, 0.0755, 0.0755, 0.0755, 0.0755, -0.0952, -0.0952, -0.0952, -0.0952, -0.0952, -0.0952, -0.0952, -0.0952, -0.0952, -0.0952, -0.0952, -0.0952, -0.0952, -0.0952, 0.1072, 0.1072, 0.1072, 0.1072, 0.1072, 0.1072, 0.1072, 0.1072, 0.1072, 0.1072, -0.1049, -0.1049, -0.1049, 0.0798, 0.0798, 0.0798, 0.0798, 0.0798, 0.0798, 0.0798, 0.0798, 0.0798, 0.0798, 0.0798, 0.0798, 0.0908, 0.0908, 0.0908, 0.0908, 0.0908, 0.0908, 0.0908, 0.0908, 0.0908, 0.0908, 0.0908, 0.0908, 0.0908, -0.1078, -0.1078, -0.1078, -0.1078, -0.1078, -0.1078, -0.1078, -0.1078, -0.1024, -0.1024, -0.1024, -0.1024, -0.1024, -0.1024, -0.1024, -0.1024, -0.1216, -0.1216, -0.1216, -0.1216, -0.1216, -0.1216, -0.1216, -0.1216, -0.1216, -0.1216, -0.0997, -0.0997, -0.0997, -0.0997, -0.0997, -0.0997, -0.0997, -0.0997, -0.0997, -0.0997, -0.1095, -0.1095, -0.1095, -0.1095, -0.1095, -0.1095, -0.1095, -0.1095, -0.1095, -0.1095, -0.1095, -0.1095, -0.1102, -0.1102, -0.1102, -0.1102, -0.1102, -0.1102, -0.1102, 0.0922, 0.0922, 0.0922, 0.0922, 0.0922, 0.0922, 0.0922, 0.0922, 0.0922, 0.0922, 0.0922, -0.1205, -0.1205, -0.1205, -0.1205, -0.1205, -0.1205, -0.1205, -0.1205, -0.1205, -0.1205, -0.1205, 0.1049, 0.1049, 0.1049, 0.1049, 0.1049, 0.1049, 0.1049, 0.1049, 0.1049, 0.1049, 0.1049, 0.1049, 0.1049, 0.1049, -0.1032, -0.1032, -0.1032, -0.1032, -0.1032, -0.1032, -0.1032, -0.1032, -0.1242, -0.1242, -0.1242, -0.1242, -0.1242, -0.1242, -0.1242, -0.1242, -0.1242, -0.1134, -0.1134, -0.1134, -0.1134, -0.1134, -0.1134, -0.1134, -0.1134, -0.1134, -0.1134, -0.1132, -0.1132, -0.1132, -0.1132, -0.1132, -0.1132, -0.1132, -0.1132, -0.1132, -0.1132, -0.1132, -0.1132, -0.1132, -0.1132, -0.1132, -0.1132, -0.1132, 0.0897, 0.0897, 0.0897, 0.0897, 0.0897, 0.0897, 0.0897, 0.0897, 0.0897, 0.0897, 0.0897, 0.0897, 0.0897, 0.0897, 0.1003, 0.1003, 0.1003, 0.1003, 0.1003, 0.1003, 0.1003, 0.1003, 0.1003, 0.1003, 0.1003, 0.1003, 0.1003, 0.1003, 0.1003, 0.1013, 0.1013, 0.1013, 0.1013, 0.1013, 0.1013, 0.1013, 0.1013, 0.1013, 0.1013, 0.1013, 0.0997, 0.0997, 0.0997, 0.0997, 0.0997, 0.0997, 0.0997, 0.0997, 0.0997, 0.0797, 0.0797, 0.0797, 0.0797, 0.0797, 0.0797, 0.0797, 0.0797, 0.095, 0.095, 0.095, 0.095, 0.095, 0.095, 0.095, 0.095, 0.095, 0.095, 0.095, 0.095, 0.1018, 0.1018, 0.1018, 0.1018, 0.1018, 0.1018, 0.1018, 0.1018, 0.1018, 0.1018, 0.1018, 0.1018, 0.1018, 0.1018, 0.1014, 0.1014, 0.1014, 0.1014, 0.1014, 0.1014, 0.1014, 0.1014, 0.1014, -0.1135, -0.1135, -0.1135, -0.1135, -0.1135, -0.1135, -0.1135, -0.1135, -0.1135, -0.1135, -0.1135, -0.1135, -0.1135, -0.0984, -0.0984, -0.0984, -0.0984, -0.0984, -0.0984, -0.0984, -0.0984, -0.0984, -0.0984, -0.1087, -0.1087, -0.1087, -0.1087, -0.1087, -0.1087, 0.0866, 0.0866, 0.0866, 0.0866, 0.0866, 0.0866, 0.0866, 0.0866, 0.0866, 0.0866, 0.0866, 0.0866, 0.0866, -0.0861, -0.0861, -0.0861, -0.0861, -0.1046, -0.1046, -0.1046, -0.1046, -0.1046, -0.1046, -0.1046, -0.1046, -0.1046, -0.1046, 0.0815, 0.0815, 0.0815, 0.0815, 0.0815, 0.0815, 0.0815, 0.0815, 0.0815, 0.0815, 0.0815, 0.0815, 0.0934, 0.0934, 0.0934, 0.0934, 0.0934, 0.0934, 0.0934, 0.0934, 0.0934, 0.0934, 0.0934, 0.0934, 0.0934, -0.1055, -0.1055, -0.1055, -0.1055, -0.1055, -0.1055, -0.1055, -0.1055, 0.0982, 0.0982, 0.0982, 0.0982, 0.0982, 0.0982, 0.0982, 0.0982, 0.0982, 0.0982, 0.1109, 0.1109, 0.1109, 0.1109, 0.1109, 0.1109, 0.1109, 0.1109, 0.1109, 0.1109, 0.1109, 0.1109, 0.1109, -0.0774, -0.0774, -0.0774, -0.0774, -0.0774, -0.0774, -0.0774, -0.0774, -0.0774, -0.0774, -0.0774, 0.1015, 0.1015, 0.1015, 0.1015, 0.1015, 0.1015, 0.1015, 0.1015, 0.1015, 0.1015, 0.1015, 0.0931, 0.0931, 0.0931, 0.0931, 0.0931, 0.0931, 0.0931, 0.0931, 0.0931, 0.0931, 0.0931, 0.0931, -0.1214, -0.1214, -0.1214, -0.1214, -0.1214, -0.1214, -0.1214, -0.1214, -0.1214, -0.1214, 0.1049, 0.1049, 0.1049, 0.1049, 0.1049, 0.1049, 0.1049, 0.1049, 0.1049, 0.1049, 0.1049, 0.0774, 0.0774, 0.0774, 0.0774, 0.0774, 0.0774, 0.0948, 0.0948, 0.0948, 0.0948, 0.0948, 0.0948, 0.0948, 0.0948, -0.1084, -0.1084, -0.1084, -0.1084, -0.1084, -0.1084, -0.1084, -0.1084, -0.1084, -0.1084, -0.1084, -0.1104, -0.1104, -0.1104, -0.1104, -0.1104, -0.1104, -0.1104, -0.1104, -0.1104, -0.1104, -0.1104, -0.1104, 0.0768, 0.0768, 0.0768, 0.0768, 0.0768, 0.0768, 0.0768, 0.0768, 0.0768, 0.0912, 0.0912, 0.0912, 0.0912, 0.0912, 0.0912, 0.0912, 0.0912, 0.0912, 0.0912, 0.0912, 0.0912, 0.0912, 0.0912, -0.0985, -0.0985, -0.0985, -0.0985, -0.0985, -0.0985, -0.0985, -0.0985, -0.0985, -0.0985, 0.092, 0.092, 0.092, 0.092, 0.092, 0.092, 0.092, 0.092, 0.092, 0.092, 0.092, 0.092, 0.092, 0.092, 0.0971, 0.0971, 0.0971, 0.0971, 0.0971, 0.0971, 0.0971, 0.0971, 0.0971, 0.0971, 0.0971, 0.0918, 0.0918, 0.0918, 0.0918, 0.0918, 0.0918, 0.0918, 0.0918, 0.0918, 0.0918, 0.0918, 0.0918, 0.0802, 0.0802, 0.0802, 0.0802, 0.0802, 0.0802, 0.0802, 0.0802, 0.0802, 0.0802, 0.0802, 0.0802, -0.1064, -0.1064, -0.1064, -0.1064, -0.1064, -0.1064, -0.1064, -0.1064, -0.1064, -0.0982, -0.0982, -0.0982, -0.0982, 0.096, 0.096, 0.096, 0.096, 0.096, 0.096, 0.096, 0.096, 0.096, 0.096, 0.0845, 0.0845, 0.0845, 0.0845, 0.0845, 0.0845, 0.0845, 0.0845, 0.1098, 0.1098, 0.1098, 0.1098, 0.1098, 0.1098, 0.1098, 0.1098, 0.1098, 0.1236, 0.1236, 0.1236, 0.1236, 0.1236, 0.1236, 0.1236, 0.1236, -0.1343, -0.1343, -0.1343, -0.0996, -0.0996, -0.0996, -0.0996, -0.0996, -0.0996, 0.1019, 0.1019, 0.1019, 0.1019, 0.1019, 0.1019, 0.1019, 0.1019, 0.1019, 0.1019, -0.122, -0.122, -0.122, -0.122, -0.122, -0.122, -0.122, -0.122, -0.122, -0.122, -0.122, -0.122, -0.1078, -0.1078, -0.1078, -0.1078, -0.1078, -0.1078, -0.1078, 0.0895, 0.0895, 0.0895, 0.0895, 0.0895, 0.0895, 0.0895, 0.0895, 0.0895, 0.073, 0.073, 0.073, 0.073, -0.1085, -0.1085, -0.1085, -0.1085, -0.1085, -0.1085, -0.1074, -0.1074, -0.1074, -0.1074, 0.0897, 0.0897, 0.0897, 0.0897, 0.0897, 0.0897, 0.0897, 0.0897, 0.0897, 0.0897, 0.0897, 0.0897, 0.0897, 0.0897, 0.0897, -0.1, -0.1, -0.1, -0.1, -0.1, -0.1, -0.1078, -0.1078, -0.1078, -0.1078, -0.1078, -0.1078, -0.1078, -0.1078, -0.1078, -0.1078, 0.08, 0.08, 0.08, 0.08, 0.08, 0.08, 0.08, 0.08, 0.08, 0.099, 0.099, 0.099, 0.099, 0.099, 0.099, 0.099, 0.099, 0.099, 0.099, 0.099, 0.099, -0.1088, -0.1088, -0.1088, -0.1088, -0.1088, -0.0997, -0.0997, -0.0997, -0.0997, -0.1188, -0.1188, -0.1188, -0.1188, -0.1188, -0.1188, 0.1014, 0.1014, 0.1014, 0.1014, 0.1014, 0.1014, 0.1014, 0.1014, 0.1014, 0.1014, 0.1014, 0.1014, 0.1014, 0.1014, -0.1003, -0.1003, -0.1003, -0.1003, -0.1003, -0.1003, 0.1081, 0.1081, 0.1081, 0.1081, 0.1081, 0.1081, 0.1081, 0.1081, 0.1081, -0.1031, -0.1031, -0.1031, -0.1031, -0.1031, -0.1055, -0.1055, -0.1055, -0.1055, -0.1055, -0.1055, -0.1055, 0.0895, 0.0895, 0.0895, 0.0895, 0.0895, 0.0895, 0.0895, 0.0895, 0.0895, 0.0895, -0.1081, -0.1081, -0.1081, -0.1081, -0.1081, -0.1081, 0.1077, 0.1077, 0.1077, 0.1077, 0.1077, 0.1077, 0.1077, 0.1077, 0.0969, 0.0969, 0.0969, 0.0969, 0.0969, 0.0969, 0.0969, 0.0969, 0.0969, 0.0969, 0.0969, -0.108, -0.108, -0.108, 0.0914, 0.0914, 0.0914, 0.0914, 0.0914, 0.0914, 0.0914, 0.0914, 0.0914, 0.0914, 0.0914, -0.0956, -0.0956, -0.0956, -0.0956, -0.0956, -0.0956, -0.0956, -0.0956, 0.0905, 0.0905, 0.0905, 0.0905, 0.0905, 0.0905, 0.0905, 0.0905, -0.0922, -0.0922, -0.0922, -0.1044, -0.1044, -0.1044, -0.1044, -0.1044, -0.1112, -0.1112, -0.1112, -0.1112, -0.1112, -0.1112, -0.1112, -0.1112, -0.1112, 0.0832, 0.0832, 0.0832, 0.0832, 0.0832, 0.0832, 0.0832, 0.0832, 0.0832, 0.0832, -0.1072, -0.1072, -0.1072, -0.1114, -0.1114, -0.1114, -0.1114, -0.1114, 0.0858, 0.0858, 0.0858, 0.0858, 0.0858, 0.0858, 0.0858, 0.0858, 0.0862, 0.0862, 0.0862, 0.0862, 0.0862, 0.0862, -0.1025, -0.1025, -0.1025, -0.1025, -0.1025, -0.1025, 0.0946, 0.0946, 0.0946, 0.0946, 0.0946, 0.0946, 0.1114, 0.1114, 0.1114, 0.1114, 0.1114, 0.1114, 0.1114, 0.1114, 0.1114, 0.1114, 0.0925, 0.0925, 0.0925, 0.0925, 0.0925, 0.0925, 0.0925, 0.0925, 0.0925, 0.0925, -0.0996, -0.0996, -0.0996, -0.0996, -0.0996, -0.0996, -0.0996, -0.0996, 0.0971, 0.0971, 0.0971, 0.0971, 0.0971, 0.0971, 0.0971, 0.0971, 0.0971, 0.0971, 0.0971, 0.0971, 0.0971, 0.0974, 0.0974, 0.0974, 0.0974, 0.0974, 0.0974, 0.0974, -0.0899, -0.0899, -0.0899, -0.0899, -0.0899, -0.0899, -0.0899, 0.0957, 0.0957, 0.0957, 0.0957, 0.0957, 0.0957, 0.0957, -0.103, -0.103, -0.103, -0.103, -0.103, -0.103, -0.103, 0.0734, 0.0734, 0.0734, 0.0734, 0.0734, 0.0734, 0.0734, 0.0734, 0.0734, 0.0734, 0.0734, -0.1128, -0.1128, -0.1128, -0.1128, -0.1128, -0.1128, -0.1128, -0.1128, 0.1035, 0.1035, 0.1035, 0.1035, 0.1035, 0.0924, 0.0924, 0.0924, 0.0924, 0.0924, 0.0924, 0.0924, 0.0924, 0.0924, 0.0924, -0.1032, -0.1032, -0.1032, -0.1032, -0.1032, -0.1032, -0.1032, -0.1032, -0.1095, -0.1095, -0.1095, -0.1095, 0.0967, 0.0967, 0.0967, 0.0967, 0.0967, 0.0967, 0.0967, 0.0829, 0.0829, 0.0829, 0.0829, 0.0829, 0.0829, 0.0829, 0.0829, 0.0829, 0.0829, 0.0829, 0.0829, 0.0829, 0.0829, 0.0829, -0.0977, -0.0977, -0.0977, -0.0977, -0.0977, -0.0977, 0.0951, 0.0951, 0.0951, 0.0951, 0.0951, 0.0951, 0.0951, 0.0951, 0.0951, 0.0951, 0.0951, 0.0951, 0.0951, 0.1057, 0.1057, 0.1057, 0.1057, 0.1057, 0.1057, 0.1057, 0.1057, 0.1057, 0.1057, 0.1057, 0.1155, 0.1155, -0.1149, -0.1149, -0.1149, -0.1149, -0.1149, -0.1149, -0.1149, -0.1149, -0.1149, -0.1149, -0.1149, -0.1149, -0.1084, -0.1084, -0.1084, -0.1084, -0.1084, -0.1084, -0.1084, -0.1084, -0.0913, 0.0786, 0.0786, 0.0786, 0.0786, 0.0786, 0.0786, -0.0946, -0.0946, -0.0946, 0.1051, 0.1051, 0.1051, 0.1051, 0.1051, 0.1051, 0.1051, 0.1051, 0.1051, 0.1051, 0.1051, -0.1031, -0.1031, -0.1031, -0.1031, -0.1031, -0.1031, -0.1031, -0.1188, -0.1188, -0.1188, -0.1188, -0.1188, -0.1188, 0.0821, 0.0821, 0.0821, 0.0821, 0.0821, 0.0821, -0.1187, -0.1187, -0.1187, -0.1187, -0.1187, -0.1187, -0.1187, -0.1281, -0.1281, -0.1281, -0.1281, -0.1281, -0.1281, -0.1281, -0.1281, -0.1163, -0.1163, -0.1163, -0.1163, -0.1163, -0.1029, -0.1029, -0.1029, 0.0893, 0.0893, 0.0893, 0.0893, 0.0893, 0.0893, 0.0893, 0.0893, 0.0893, 0.0914, 0.0914, 0.0914, 0.0914, 0.0914, 0.0914, 0.0914, -0.0987, -0.0987, -0.0987, -0.0987, -0.1074, -0.1074, -0.1074, -0.1074, -0.1074, -0.1074, -0.1074, 0.1102, 0.1102, 0.1102, 0.1102, 0.1102, 0.1102, 0.1102, 0.1102, 0.1102, 0.1102, 0.1102, 0.1102, 0.1102, 0.1102, 0.1102, 0.1058, 0.1058, 0.1058, 0.1058, 0.1058, 0.1058, 0.1058, 0.1058, -0.102, -0.102, -0.102, -0.102, -0.102, -0.102, -0.102, -0.102, -0.102, -0.1132, -0.1132, -0.1132, -0.1132, -0.1132, -0.1132, -0.1132, -0.1132, -0.1132, -0.1132, -0.1132, 0.0999, 0.0999, 0.0999, 0.0999, 0.0999, 0.0999, 0.0999, -0.0952, -0.0952, -0.0952, -0.0952, -0.0952, -0.0952, -0.0952, -0.0952, -0.0952, 0.0862, 0.0862, 0.0862, 0.0862, 0.0862, 0.0862, 0.0916, 0.0916, 0.0916, 0.0916, 0.0916, 0.0916, 0.0916, 0.0916, 0.0916, 0.0916, 0.0916, -0.1247, -0.1247, -0.1247, -0.1247, -0.1247, -0.1247, -0.1247, -0.1247, -0.1247, -0.1247, -0.1247, 0.1005, 0.1005, 0.1005, 0.1005, -0.0967, -0.0967, -0.0967, -0.0967, -0.0967, -0.0967, -0.0967, -0.0967, -0.0967, -0.0967, -0.1155, -0.1155, -0.1155, -0.1155, -0.1155, -0.1155, -0.1155, -0.1155, -0.1155, -0.1155, -0.1155, -0.1155, -0.1155, -0.1155, -0.1155, -0.1181, -0.1181, -0.1181, -0.1181, -0.1181, -0.1092, -0.1092, -0.1092, -0.1092, 0.111, 0.111, 0.111, 0.111, 0.111, 0.111, 0.111, 0.111, 0.111, 0.111, 0.111, 0.111, -0.1255, -0.1255, -0.1255, -0.1255, -0.1255, -0.1255, -0.1255, -0.1255, -0.1255, -0.1255, -0.1255, -0.1255, -0.1255, -0.098, -0.098, -0.098, -0.098, -0.098, -0.098, -0.098, 0.1044, 0.1044, 0.1044, 0.1044, 0.1044, 0.1044, 0.1044, 0.1044, 0.1044, 0.1044, 0.1044, -0.1067, -0.1067, -0.1067, -0.1067, -0.1067, -0.1067, 0.1066, 0.1066, 0.1066, 0.1066, 0.1066, 0.099, 0.099, 0.099, 0.099, 0.099, 0.099, 0.099, 0.099, 0.099, -0.1048, -0.1048, -0.1048, -0.1048, -0.1048, -0.1048, -0.1048, -0.1048, -0.1048, -0.1048, -0.1048, -0.1048, -0.1048, -0.1048, -0.1048, -0.1048, -0.1048, -0.1018, -0.1018, -0.1018, -0.1018, -0.1018, -0.1054, -0.1054, -0.1054, -0.1054, -0.1054, -0.1054, 0.1101, 0.1101, 0.1101, 0.1101, 0.1101, 0.1101, 0.0993, 0.0993, 0.0993, 0.0993, 0.0993, 0.0993, 0.0993, 0.0993, 0.0993, 0.0993, 0.0993, 0.0993, -0.0973, -0.0973, -0.0973, -0.1063, -0.1063, -0.1063, -0.1063, 0.0911, 0.0911, 0.0911, 0.0911, 0.0911, 0.0911, 0.0911, 0.0911, -0.1009, -0.1009, 0.098, 0.098, 0.098, 0.098, 0.098, 0.098, 0.098, 0.098, 0.098, 0.098, 0.098, 0.098, 0.098, 0.0755, 0.0755, 0.0755, 0.0755, 0.0755, 0.0755, 0.0755, 0.0755, 0.0755, 0.0755, -0.0952, -0.0952, -0.0952, -0.0952, -0.0952, -0.0952, -0.0952, -0.0952, -0.0952, -0.0952, 0.1072, 0.1072, 0.1072, 0.1072, -0.1049, -0.1049, 0.0798, 0.0798, 0.0798, 0.0798, 0.0798, 0.0798, 0.0798, 0.0908, 0.0908, 0.0908, 0.0908, 0.0908, 0.0908, 0.0908, 0.0908, 0.0908, -0.1078, -0.1078, -0.1078, -0.1078, -0.1078, -0.1078, -0.1024, -0.1024, -0.1024, -0.1024, -0.1024, -0.1024, -0.1216, -0.1216, -0.1216, -0.1216, -0.1216, -0.1216, -0.1216, -0.1216, -0.1216, -0.1216, -0.0997, -0.0997, -0.0997, -0.0997, -0.0997, -0.0997, -0.0997, -0.1095, -0.1095, -0.1095, -0.1095, -0.1095, -0.1095, -0.1095, -0.1095, -0.1095, -0.1095, -0.1095, -0.1102, -0.1102, -0.1102, -0.1102, -0.1102, -0.1102, 0.0922, 0.0922, 0.0922, 0.0922, 0.0922, 0.0922, -0.1205, -0.1205, -0.1205, -0.1205, -0.1205, -0.1205, -0.1205, 0.1049, 0.1049, 0.1049, 0.1049, 0.1049, 0.1049, 0.1049, 0.1049, 0.1049, 0.1049, 0.1049, -0.1032, -0.1032, -0.1032, -0.1032, -0.1032, -0.1242, -0.1242, -0.1242, -0.1242, -0.1242, -0.1242, -0.1242, -0.1134, -0.1134, -0.1134, -0.1134, -0.1134, -0.1134, -0.1134, -0.1134, -0.1132, -0.1132, -0.1132, -0.1132, -0.1132, -0.1132, -0.1132, -0.1132, -0.1132, -0.1132, -0.1132, -0.1132, -0.1132, -0.1132, 0.0897, 0.0897, 0.0897, 0.0897, 0.0897, 0.0897, 0.0897, 0.0897, 0.0897, 0.0897, 0.1003, 0.1003, 0.1003, 0.1003, 0.1003, 0.1003, 0.1003, 0.1003, 0.1003, 0.1003, 0.1003, 0.1013, 0.1013, 0.1013, 0.1013, 0.1013, 0.1013, 0.1013, 0.1013, 0.1013, 0.0997, 0.0997, 0.0997, 0.0997, 0.0997, 0.0997, 0.0997, 0.0797, 0.0797, 0.0797, 0.0797, 0.0797, 0.0797, 0.0797, 0.095, 0.095, 0.095, 0.095, 0.095, 0.095, 0.095, 0.095, 0.095, 0.095, 0.1018, 0.1018, 0.1018, 0.1018, 0.1018, 0.1018, 0.1018, 0.1018, 0.1018, 0.1018, 0.1018, 0.1014, 0.1014, 0.1014, 0.1014, 0.1014, 0.1014, 0.1014, 0.1014, 0.1014, -0.1135, -0.1135, -0.1135, -0.1135, -0.1135, -0.1135, -0.1135, -0.1135, -0.1135, -0.1135, -0.1135, -0.1135, -0.0984, -0.0984, -0.0984, -0.0984, -0.0984, -0.1087, -0.1087, -0.1087, -0.1087, -0.1087, 0.0866, 0.0866, 0.0866, 0.0866, 0.0866, 0.0866, 0.0866, 0.0866, 0.0866, 0.0866, -0.0861, -0.0861, -0.0861, -0.1046, -0.1046, -0.1046, -0.1046, -0.1046, -0.1046, 0.0815, 0.0815, 0.0815, 0.0815, 0.0815, 0.0815, 0.0815, 0.0815, 0.0934, 0.0934, 0.0934, 0.0934, 0.0934, 0.0934, 0.0934, 0.0934, 0.0934, 0.0934, 0.0934, -0.1055, -0.1055, -0.1055, -0.1055, -0.1055, -0.1055, -0.1055, 0.0982, 0.0982, 0.0982, 0.0982, 0.0982, 0.0982, 0.0982, 0.1109, 0.1109, 0.1109, 0.1109, 0.1109, 0.1109, 0.1109, 0.1109, 0.1109, 0.1109, -0.0774, -0.0774, -0.0774, -0.0774, -0.0774, 0.1015, 0.1015, 0.1015, 0.1015, 0.1015, 0.1015, 0.1015, 0.1015, 0.1015, 0.0931, 0.0931, 0.0931, 0.0931, 0.0931, 0.0931, 0.0931, 0.0931, 0.0931, 0.0931, 0.0931, -0.1214, -0.1214, -0.1214, -0.1214, -0.1214, -0.1214, -0.1214, -0.1214, 0.1049, 0.1049, 0.1049, 0.1049, 0.1049, 0.1049, 0.1049, 0.0774, 0.0774, 0.0774, 0.0948, 0.0948, 0.0948, 0.0948, 0.0948, -0.1084, -0.1084, -0.1084, -0.1084, -0.1084, -0.1084, -0.1084, -0.1084, -0.1104, -0.1104, -0.1104, -0.1104, -0.1104, -0.1104, -0.1104, -0.1104, -0.1104, -0.1104, -0.1104, 0.0768, 0.0768, 0.0768, 0.0768, 0.0768, 0.0912, 0.0912, 0.0912, 0.0912, 0.0912, 0.0912, 0.0912, 0.0912, 0.0912, 0.0912, -0.0985, -0.0985, -0.0985, -0.0985, -0.0985, -0.0985, -0.0985, -0.0985, 0.092, 0.1839, 0.092, 0.092, 0.092, 0.092, 0.092, 0.092, 0.092, 0.092, 0.092, 0.0971, 0.0971, 0.0971, 0.0971, 0.0971, 0.0971, 0.0971, 0.0971, 0.0918, 0.0918, 0.0918, 0.0918, 0.0918, 0.0918, 0.0918, 0.0918, 0.0802, 0.0802, 0.0802, 0.0802, 0.0802, 0.0802, 0.0802, -0.1064, -0.1064, -0.1064, -0.1064, -0.1064, -0.1064, -0.1064, -0.1064, -0.0982, -0.0982, -0.0982, 0.096, 0.0845, 0.1236, 0.1236, -0.1343, -0.0996, -0.0996, 0.1019, 0.1019, -0.122, 0.0895, 0.0895, 0.0895, 0.0895, 0.073, -0.1085, -0.1085, 0.0897, 0.0897, 0.0897, 0.0897, 0.0897, 0.0897, 0.0897, -0.1, -0.1078, -0.1078, -0.1078, -0.1078, 0.08, 0.08, 0.099, 0.099, 0.099, 0.099, -0.1088, -0.0997, -0.0997, 0.1014, 0.1014, 0.1014, 0.1014, 0.1014], "intercept": 0.0724}</script>
+<script>
+(function(){
+  var MODEL = JSON.parse(document.getElementById('model-data').textContent);
+  var IDX = new Map();
+  MODEL.vocab.forEach(function(g,i){ IDX.set(g,i); });
+
+  var SIGNALS = [
+    {name:'未决问题', words:['调查','通报','回应','进展','后续','核实','介入','立案','整改','待查','原因','结果','追责','问责','约谈','责令','处罚','判决','审理','开庭','听证','复核','复查','协商','跟进','是否','为何']},
+    {name:'可追问对象', words:['部门','局','委','办','公司','企业','学校','医院','平台','警方','法院','检察院','纪委','物业','商家','厂家','机构','中心','政府','社区','村委','店']},
+    {name:'公共影响面', words:['安全','公共','市民','居民','业主','患者','学生','家长','消费者','公众','群众','员工','工人','村民','用户','社会','政策','环境','食品','药品','交通','教育','医疗','住房']},
+    {name:'冲突争议', words:['质疑','争议','投诉','举报','曝光','维权','纠纷','冲突','反对','抵制','指责','批评','起诉','索赔','不满','抗议','造假','违规','违法','虚假','各执一词']},
+    {name:'信息增量', words:['原因','真相','内幕','细节','经过','背后','为何','如何','是否','追问','披露','爆料','曝光','调查']}
+  ];
+
+  function norm(t){ return t.replace(/\s+/g,''); }
+
+  function predict(text){
+    var s = norm(text);
+    if(!s) return null;
+    var grams = {};
+    for(var n=1;n<=3;n++){
+      for(var i=0;i+n<=s.length;i++){
+        var g = s.slice(i,i+n);
+        grams[g] = (grams[g]||0)+1;
+      }
+    }
+    var vec = [], normSq = 0;
+    for(var g in grams){
+      var j = IDX.get(g);
+      if(j === undefined) continue;
+      var v = grams[g] * MODEL.idf[j];
+      vec.push([j, g, v]);
+      normSq += v*v;
+    }
+    var normV = Math.sqrt(normSq) || 1;
+    var z = MODEL.intercept;
+    var contribs = [];
+    for(var k=0;k<vec.length;k++){
+      var jj = vec[k][0], gg = vec[k][1], vv = vec[k][2];
+      var c = MODEL.coef[jj] * (vv / normV);
+      z += c;
+      contribs.push({g:gg, c:c});
+    }
+    var p = z >= 0 ? 1/(1+Math.exp(-z)) : Math.exp(z)/(1+Math.exp(z));
+    contribs.sort(function(a,b){ return Math.abs(b.c)-Math.abs(a.c); });
+    return {p:p, top:contribs.slice(0,8)};
+  }
+
+  function escapeHtml(s){
+    return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+
+  function render(text){
+    var r = predict(text);
+    var box = document.getElementById('demo-result');
+    if(!r){ box.hidden = true; return; }
+    var isPos = r.p >= 0.5;
+    var pct = Math.round(r.p*100);
+    var hits = SIGNALS.map(function(sig){
+      var hit = sig.words.some(function(w){ return text.indexOf(w) >= 0; });
+      return {name:sig.name, hit:hit};
+    });
+    var chips = r.top.map(function(t){
+      var cls = t.c > 0 ? 'up' : 'down';
+      var sign = t.c > 0 ? '+' : '';
+      return '<span class="chip '+cls+'">'+escapeHtml(t.g)+' '+sign+t.c.toFixed(2)+'</span>';
+    }).join('');
+    var sigs = hits.map(function(h){
+      return '<span class="'+(h.hit?'on':'')+'">'+h.name+'</span>';
+    }).join('');
+    box.innerHTML =
+      '<div class="res-top">'+
+        '<span class="res-label '+(isPos?'pos':'neg')+'">'+(isPos?'有跟进价值':'没有跟进价值')+'</span>'+
+        '<span class="res-prob">模型置信度 '+pct+'%</span>'+
+      '</div>'+
+      '<div class="bar"><i class="'+(isPos?'pos':'neg')+'" style="width:'+pct+'%"></i></div>'+
+      '<div class="res-sub">0 = 没有跟进价值 · 100 = 有跟进价值</div>'+
+      '<div class="res-grid">'+
+        '<div class="res-box"><h4>模型注意到的片段</h4><div class="chips">'+chips+'</div></div>'+
+        '<div class="res-box"><h4>规则版信号检查（启发式，不是模型）</h4><div class="sig">'+sigs+'</div></div>'+
+      '</div>'+
+      '<div class="res-note">模型只在 200 多条样本上训练过，判断的是「像不像有跟进价值的新闻」，不是事实核查。它的理由来自词面匹配，只供参考。</div>';
+    box.hidden = false;
+  }
+
+  var input = document.getElementById('demo-input');
+  var run = document.getElementById('demo-run');
+  run.addEventListener('click', function(){ render(input.value); });
+  input.addEventListener('keydown', function(e){
+    if(e.key === 'Enter' && (e.metaKey || e.ctrlKey)) render(input.value);
+  });
+  document.querySelectorAll('.ex').forEach(function(b){
+    b.addEventListener('click', function(){ input.value = b.getAttribute('data-t'); render(input.value); });
+  });
+})();
+</script>
+</body>
+</html>
